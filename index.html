@@ -29,17 +29,8 @@
       gap: 12px;
     }
     header h1 { margin: 0; font-size: 1.15rem; }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      padding: 8px 16px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    main { max-width: 1050px; margin: 24px auto; padding: 0 16px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -67,6 +58,25 @@
       cursor: pointer;
     }
     button.primary:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.edit-btn {
+      background: #f59e0b;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
     .alert {
       padding: 12px 14px;
       border-radius: 8px;
@@ -94,141 +104,234 @@
 </head>
 <body>
   <header>
-    <h1>ระบบส่งใบเสนอราคาและเปรียบเทียบราคาตาม Project</h1>
-    <div class="tabs">
-      <button id="btnSupplier" class="tab-btn active" onclick="switchTab('supplier')">หน้า Supplier (ส่งราคา)</button>
-      <button id="btnBuyer" class="tab-btn" onclick="switchTab('buyer')">หน้า Buyer / เปรียบเทียบราคา</button>
+    <h1>ระบบรับใบเสนอราคาและเปรียบเทียบราคาตาม Project</h1>
+    <div id="userBar" class="user-bar hidden">
+      <span id="currentUserLabel"></span>
+      <button class="secondary" onclick="logout()">ออกจากระบบ</button>
     </div>
   </header>
 
   <main>
-    <section id="supplierView" class="card">
-      <h2>ส่งใบเสนอราคา (Supplier)</h2>
-      <p class="note">ข้อมูลที่ส่งจะถูกบันทึกเข้าสู่ระบบกลางทันที โดยไม่แสดงราคาของ Supplier รายอื่น</p>
-      <form id="quoteForm">
-        <div class="grid-2">
-          <div>
-            <label for="projectSelect">เลือก Project</label>
-            <select id="projectSelect" required>
-              <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
-              <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
-              <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
-            </select>
-          </div>
-          <div>
-            <label for="supplierName">ชื่อบริษัท / Supplier</label>
-            <input type="text" id="supplierName" placeholder="เช่น บจก. สยามซัพพลาย จำกัด" required />
-          </div>
-          <div>
-            <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
-            <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
-          </div>
-          <div>
-            <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
-            <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
-          </div>
-        </div>
-        <div style="margin-top: 14px;">
-          <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
-          <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
-        </div>
-        <div style="margin-top: 16px;">
-          <button type="submit" class="primary">ยืนยันส่งใบเสนอราคา</button>
-        </div>
-        <div id="submitAlert" class="alert success"></div>
-      </form>
+    <!-- หน้า Login รวมสำหรับ Supplier และ Buyer -->
+    <section id="loginCard" class="card" style="max-width: 440px; margin: 32px auto;">
+      <h2 style="margin-top: 0;">เข้าสู่ระบบ</h2>
+      <p class="note">กรอกรหัสผ่าน/PIN ของ Supplier หรือ Buyer เพื่อเข้าใช้งาน</p>
+      <label for="loginPin">รหัสผ่าน / PIN</label>
+      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" />
+      <div style="margin-top: 14px;">
+        <button class="primary" style="width: 100%;" onclick="login()">เข้าสู่ระบบ</button>
+      </div>
+      <p id="loginError" class="note" style="color: #dc2626; margin-top: 10px;"></p>
     </section>
 
-    <section id="buyerView" class="card hidden">
-      <div id="buyerAuthBox">
-        <h2>เข้าสู่ระบบเปรียบเทียบราคา (Buyer / Admin)</h2>
-        <p class="note">กรอกรหัส PIN ของผู้จัดซื้อเพื่อดูตารางเปรียบเทียบราคา</p>
-        <div style="max-width: 280px; display: flex; gap: 8px;">
-          <input type="password" id="pinInput" placeholder="กรอกรหัส PIN" />
-          <button class="primary" onclick="verifyPin()">เข้าดู</button>
-        </div>
-        <p id="pinError" class="note" style="color: #dc2626;"></p>
-      </div>
+    <!-- มุมมองของ Supplier -->
+    <div id="supplierPortal" class="hidden">
+      <section class="card">
+        <h2 id="formHeading" style="margin-top: 0;">ส่งใบเสนอราคาใหม่</h2>
+        <form id="quoteForm">
+          <input type="hidden" id="editingQuoteId" value="" />
+          <div class="grid-2">
+            <div>
+              <label for="projectSelect">เลือก Project</label>
+              <select id="projectSelect" required>
+                <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
+                <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
+                <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
+              </select>
+            </div>
+            <div>
+              <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
+              <input type="text" id="supplierNameDisplay" readonly />
+            </div>
+            <div>
+              <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
+              <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
+            </div>
+            <div>
+              <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
+              <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
+            </div>
+          </div>
+          <div style="margin-top: 14px;">
+            <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
+            <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
+          </div>
+          <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" id="submitQuoteBtn" class="primary">ยืนยันส่งใบเสนอราคา</button>
+            <button type="button" id="cancelEditBtn" class="secondary hidden" onclick="resetFormMode()">ยกเลิกการแก้ไข</button>
+          </div>
+          <div id="submitAlert" class="alert success"></div>
+        </form>
+      </section>
 
-      <div id="buyerDashboard" class="hidden">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
-          <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project</h2>
-          <div style="min-width: 280px;">
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="margin: 0;">งานที่คุณเคยเสนอราคาแล้ว (กดแก้ไขได้ทุกงาน)</h2>
+          <button class="secondary" onclick="refreshPortalData()">รีเฟรชข้อมูล</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>ราคาเสนอ (บาท)</th>
+                <th>ระยะเวลา (วัน)</th>
+                <th>เงื่อนไข / หมายเหตุ</th>
+                <th>อัปเดตล่าสุด</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="myQuotesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- มุมมองของ Buyer / Admin -->
+    <section id="buyerPortal" class="card hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
+        <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+          <div style="min-width: 260px;">
             <label for="filterProject">กรองตาม Project</label>
-            <select id="filterProject" onchange="renderComparison()">
+            <select id="filterProject" onchange="renderBuyerTable()">
               <option value="ALL">ทุก Project</option>
               <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
               <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
               <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
             </select>
           </div>
+          <button class="secondary" onclick="refreshPortalData()">รีเฟรช</button>
         </div>
-
-        <div style="overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Project</th>
-                <th>Supplier</th>
-                <th>ราคาเสนอ (บาท)</th>
-                <th>ระยะเวลา (วัน)</th>
-                <th>เงื่อนไข / หมายเหตุ</th>
-                <th>เวลาที่ส่ง</th>
-              </tr>
-            </thead>
-            <tbody id="comparisonBody"></tbody>
-          </table>
-        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Supplier</th>
+              <th>ราคาเสนอ (บาท)</th>
+              <th>ระยะเวลา (วัน)</th>
+              <th>เงื่อนไข / หมายเหตุ</th>
+              <th>ประวัติราคาเดิม</th>
+              <th>เวลาที่ส่ง</th>
+            </tr>
+          </thead>
+          <tbody id="buyerBody"></tbody>
+        </table>
       </div>
     </section>
   </main>
 
   <script>
-    const API_URL = "https://script.google.com/macros/library/d/1NksvsigKjYm7-9SJmZFsYlLEmDmntVxEn5ZUAPqk24ODSTHv6TLwujYV/3/exec";
-    let savedPin = "";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyNingp2ggjmMovyrSbZBksP3cSY5OaRdmTMOf6c696ikT0CiHDBbor5MBOYPQ_d5Lo/exec";
+    let session = { pin: "", role: "", userName: "", supplierCode: "", quotes: [] };
 
-    function switchTab(tab) {
-      const isSupplier = tab === "supplier";
-      document.getElementById("supplierView").classList.toggle("hidden", !isSupplier);
-      document.getElementById("buyerView").classList.toggle("hidden", isSupplier);
-      document.getElementById("btnSupplier").classList.toggle("active", isSupplier);
-      document.getElementById("btnBuyer").classList.toggle("active", !isSupplier);
-      if (!isSupplier && savedPin) {
-        renderComparison();
+    async function login() {
+      const pin = document.getElementById("loginPin").value.trim();
+      const errEl = document.getElementById("loginError");
+      if (!pin) {
+        errEl.textContent = "กรุณากรอกรหัสผ่าน/PIN";
+        return;
       }
-    }
-
-    async function verifyPin() {
-      const pin = document.getElementById("pinInput").value.trim();
-      const errEl = document.getElementById("pinError");
       errEl.textContent = "กำลังตรวจสอบสิทธิ์...";
 
       try {
         const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
         const data = await res.json();
         if (data.error) {
-          errEl.textContent = "รหัส PIN ไม่ถูกต้อง";
+          errEl.textContent = "รหัสผ่านหรือ PIN ไม่ถูกต้อง";
           return;
         }
-        savedPin = pin;
+
+        session = {
+          pin,
+          role: data.role,
+          userName: data.userName || data.supplierName || "",
+          supplierCode: data.supplierCode || "",
+          quotes: data.quotes || []
+        };
+
         errEl.textContent = "";
-        document.getElementById("buyerAuthBox").classList.add("hidden");
-        document.getElementById("buyerDashboard").classList.remove("hidden");
-        renderTable(data.quotes);
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("userBar").classList.remove("hidden");
+        document.getElementById("currentUserLabel").textContent =
+          `ผู้ใช้งาน: ${session.userName} (${session.role === "admin" ? "Buyer/Admin" : "Supplier"})`;
+
+        if (session.role === "admin") {
+          document.getElementById("supplierPortal").classList.add("hidden");
+          document.getElementById("buyerPortal").classList.remove("hidden");
+          renderBuyerTable();
+        } else {
+          document.getElementById("buyerPortal").classList.add("hidden");
+          document.getElementById("supplierPortal").classList.remove("hidden");
+          document.getElementById("supplierNameDisplay").value = session.userName;
+          resetFormMode();
+          renderSupplierTable();
+        }
       } catch (err) {
         errEl.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
       }
     }
 
+    function logout() {
+      session = { pin: "", role: "", userName: "", supplierCode: "", quotes: [] };
+      document.getElementById("loginPin").value = "";
+      document.getElementById("userBar").classList.add("hidden");
+      document.getElementById("supplierPortal").classList.add("hidden");
+      document.getElementById("buyerPortal").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    }
+
+    async function refreshPortalData() {
+      if (!session.pin) return;
+      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`);
+      const data = await res.json();
+      if (!data.error) {
+        session.quotes = data.quotes || [];
+        if (session.role === "admin") renderBuyerTable();
+        else renderSupplierTable();
+      }
+    }
+
+    function startEditQuote(quoteId) {
+      const target = session.quotes.find(q => String(q.id) === String(quoteId));
+      if (!target) return;
+
+      document.getElementById("editingQuoteId").value = target.id;
+      document.getElementById("projectSelect").value = target.project;
+      document.getElementById("priceInput").value = target.price;
+      document.getElementById("deliveryDays").value = target.days;
+      document.getElementById("remarkInput").value = target.remark === "-" ? "" : target.remark;
+
+      document.getElementById("formHeading").textContent = `แก้ไขใบเสนอราคา: ${target.project}`;
+      document.getElementById("submitQuoteBtn").textContent = "บันทึกการแก้ไขราคา";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetFormMode() {
+      document.getElementById("editingQuoteId").value = "";
+      document.getElementById("priceInput").value = "";
+      document.getElementById("deliveryDays").value = "";
+      document.getElementById("remarkInput").value = "";
+      document.getElementById("formHeading").textContent = "ส่งใบเสนอราคาใหม่";
+      document.getElementById("submitQuoteBtn").textContent = "ยืนยันส่งใบเสนอราคา";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+    }
+
     document.getElementById("quoteForm").addEventListener("submit", async function (e) {
       e.preventDefault();
-      const btn = this.querySelector("button[type='submit']");
+      const btn = document.getElementById("submitQuoteBtn");
       btn.disabled = true;
-      btn.textContent = "กำลังส่งข้อมูล...";
+      btn.textContent = "กำลังบันทึก...";
 
-      const quote = {
+      const payload = {
+        pin: session.pin,
+        id: document.getElementById("editingQuoteId").value,
         project: document.getElementById("projectSelect").value,
-        supplier: document.getElementById("supplierName").value.trim(),
+        supplier: session.userName,
+        supplierCode: session.supplierCode,
         price: parseFloat(document.getElementById("priceInput").value),
         days: parseInt(document.getElementById("deliveryDays").value, 10),
         remark: document.getElementById("remarkInput").value.trim() || "-"
@@ -239,61 +342,81 @@
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify(quote)
+          body: JSON.stringify(payload)
         });
 
         const alertBox = document.getElementById("submitAlert");
-        alertBox.textContent = `ส่งใบเสนอราคาของ "${quote.supplier}" สำหรับ ${quote.project} เรียบร้อยแล้ว`;
+        alertBox.textContent = payload.id
+          ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
+          : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`;
         alertBox.className = "alert success";
-        this.reset();
+        resetFormMode();
+
+        // รอ 1.5 วินาทีให้ Google Sheet บันทึกเสร็จ แล้วโหลดรายการงานของ Supplier มาอัปเดต
+        setTimeout(refreshPortalData, 1500);
       } catch (err) {
-        alert("เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่");
+        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่");
       } finally {
         btn.disabled = false;
         btn.textContent = "ยืนยันส่งใบเสนอราคา";
       }
     });
 
-    async function renderComparison() {
-      const tbody = document.getElementById("comparisonBody");
-      tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">กำลังโหลดข้อมูล...</td></tr>`;
-      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(savedPin)}`);
-      const data = await res.json();
-      renderTable(data.quotes || []);
+    function renderSupplierTable() {
+      const tbody = document.getElementById("myQuotesBody");
+      const list = session.quotes || [];
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">คุณยังไม่เคยส่งใบเสนอราคาในระบบนี้</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(q => `
+        <tr>
+          <td>${escapeHtml(q.project)}</td>
+          <td>${Number(q.price).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+          <td>${escapeHtml(q.days)}</td>
+          <td>${escapeHtml(q.remark)}</td>
+          <td>${escapeHtml(q.submittedAt)}</td>
+          <td><button type="button" class="edit-btn" onclick="startEditQuote('${escapeHtml(q.id)}')">แก้ไข</button></td>
+        </tr>
+      `).join("");
     }
 
-    function renderTable(allQuotes) {
+    function renderBuyerTable() {
       const selectedProject = document.getElementById("filterProject").value;
-      const tbody = document.getElementById("comparisonBody");
-      let quotes = allQuotes;
+      const tbody = document.getElementById("buyerBody");
+      let quotes = session.quotes || [];
 
       if (selectedProject !== "ALL") {
-        quotes = quotes.filter((q) => q.project === selectedProject);
+        quotes = quotes.filter(q => q.project === selectedProject);
       }
 
       if (quotes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
         return;
       }
 
       const minPriceByProject = {};
       for (const q of quotes) {
-        if (!(q.project in minPriceByProject) || q.price < minPriceByProject[q.project]) {
-          minPriceByProject[q.project] = q.price;
+        const p = Number(q.price);
+        if (!(q.project in minPriceByProject) || p < minPriceByProject[q.project]) {
+          minPriceByProject[q.project] = p;
         }
       }
 
-      quotes.sort((a, b) => a.project.localeCompare(b.project) || a.price - b.price);
+      quotes.sort((a, b) => String(a.project).localeCompare(String(b.project)) || Number(a.price) - Number(b.price));
 
-      tbody.innerHTML = quotes.map((q) => {
-        const isLowest = q.price === minPriceByProject[q.project];
+      tbody.innerHTML = quotes.map(q => {
+        const p = Number(q.price);
+        const isLowest = p === minPriceByProject[q.project];
         return `
           <tr class="${isLowest ? "best-price" : ""}">
             <td>${escapeHtml(q.project)}</td>
             <td>${escapeHtml(q.supplier)}</td>
-            <td>${q.price.toLocaleString("th-TH", { minimumFractionDigits: 2 })} ${isLowest ? '<span class="badge">ต่ำสุด</span>' : ""}</td>
-            <td>${q.days}</td>
+            <td>${p.toLocaleString("th-TH", { minimumFractionDigits: 2 })} ${isLowest ? '<span class="badge">ต่ำสุด</span>' : ""}</td>
+            <td>${escapeHtml(q.days)}</td>
             <td>${escapeHtml(q.remark)}</td>
+            <td class="note">${escapeHtml(q.priceHistory || "-")}</td>
             <td>${escapeHtml(q.submittedAt)}</td>
           </tr>
         `;
@@ -301,7 +424,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
