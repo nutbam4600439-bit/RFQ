@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบรับใบเสนอราคาและเปรียบเทียบราคาตาม Project</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --win-bg: #dcfce7;
+      --win-text: #166534;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert.success { display: block; background: var(--win-bg); color: var(--win-text); }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 0.9rem; }
+    th { background: #f1f5f9; }
+    tr.best-price td { background: var(--win-bg); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--win-bg);
+      color: var(--win-text);
+      font-weight: 700;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ระบบส่งใบเสนอราคาและเปรียบเทียบราคาตาม Project</h1>
+    <div class="tabs">
+      <button id="btnSupplier" class="tab-btn active" onclick="switchTab('supplier')">หน้า Supplier (ส่งราคา)</button>
+      <button id="btnBuyer" class="tab-btn" onclick="switchTab('buyer')">หน้า Buyer / เปรียบเทียบราคา</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="supplierView" class="card">
+      <h2>ส่งใบเสนอราคา (Supplier)</h2>
+      <p class="note">ข้อมูลที่ส่งจะถูกบันทึกเข้าสู่ระบบกลางทันที โดยไม่แสดงราคาของ Supplier รายอื่น</p>
+      <form id="quoteForm">
+        <div class="grid-2">
+          <div>
+            <label for="projectSelect">เลือก Project</label>
+            <select id="projectSelect" required>
+              <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
+              <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
+              <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
+            </select>
+          </div>
+          <div>
+            <label for="supplierName">ชื่อบริษัท / Supplier</label>
+            <input type="text" id="supplierName" placeholder="เช่น บจก. สยามซัพพลาย จำกัด" required />
+          </div>
+          <div>
+            <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
+            <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
+          </div>
+          <div>
+            <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
+            <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
+          </div>
+        </div>
+        <div style="margin-top: 14px;">
+          <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
+          <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
+        </div>
+        <div style="margin-top: 16px;">
+          <button type="submit" class="primary">ยืนยันส่งใบเสนอราคา</button>
+        </div>
+        <div id="submitAlert" class="alert success"></div>
+      </form>
+    </section>
+
+    <section id="buyerView" class="card hidden">
+      <div id="buyerAuthBox">
+        <h2>เข้าสู่ระบบเปรียบเทียบราคา (Buyer / Admin)</h2>
+        <p class="note">กรอกรหัส PIN ของผู้จัดซื้อเพื่อดูตารางเปรียบเทียบราคา</p>
+        <div style="max-width: 280px; display: flex; gap: 8px;">
+          <input type="password" id="pinInput" placeholder="กรอกรหัส PIN" />
+          <button class="primary" onclick="verifyPin()">เข้าดู</button>
+        </div>
+        <p id="pinError" class="note" style="color: #dc2626;"></p>
+      </div>
+
+      <div id="buyerDashboard" class="hidden">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+          <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project</h2>
+          <div style="min-width: 280px;">
+            <label for="filterProject">กรองตาม Project</label>
+            <select id="filterProject" onchange="renderComparison()">
+              <option value="ALL">ทุก Project</option>
+              <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
+              <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
+              <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Supplier</th>
+                <th>ราคาเสนอ (บาท)</th>
+                <th>ระยะเวลา (วัน)</th>
+                <th>เงื่อนไข / หมายเหตุ</th>
+                <th>เวลาที่ส่ง</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "ใส่_URL_ของ_WEB_APP_ที่นี่";
+    let savedPin = "";
+
+    function switchTab(tab) {
+      const isSupplier = tab === "supplier";
+      document.getElementById("supplierView").classList.toggle("hidden", !isSupplier);
+      document.getElementById("buyerView").classList.toggle("hidden", isSupplier);
+      document.getElementById("btnSupplier").classList.toggle("active", isSupplier);
+      document.getElementById("btnBuyer").classList.toggle("active", !isSupplier);
+      if (!isSupplier && savedPin) {
+        renderComparison();
+      }
+    }
+
+    async function verifyPin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("pinError");
+      errEl.textContent = "กำลังตรวจสอบสิทธิ์...";
+
+      try {
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (data.error) {
+          errEl.textContent = "รหัส PIN ไม่ถูกต้อง";
+          return;
+        }
+        savedPin = pin;
+        errEl.textContent = "";
+        document.getElementById("buyerAuthBox").classList.add("hidden");
+        document.getElementById("buyerDashboard").classList.remove("hidden");
+        renderTable(data.quotes);
+      } catch (err) {
+        errEl.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
+      }
+    }
+
+    document.getElementById("quoteForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const btn = this.querySelector("button[type='submit']");
+      btn.disabled = true;
+      btn.textContent = "กำลังส่งข้อมูล...";
+
+      const quote = {
+        project: document.getElementById("projectSelect").value,
+        supplier: document.getElementById("supplierName").value.trim(),
+        price: parseFloat(document.getElementById("priceInput").value),
+        days: parseInt(document.getElementById("deliveryDays").value, 10),
+        remark: document.getElementById("remarkInput").value.trim() || "-"
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(quote)
+        });
+
+        const alertBox = document.getElementById("submitAlert");
+        alertBox.textContent = `ส่งใบเสนอราคาของ "${quote.supplier}" สำหรับ ${quote.project} เรียบร้อยแล้ว`;
+        alertBox.className = "alert success";
+        this.reset();
+      } catch (err) {
+        alert("เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ยืนยันส่งใบเสนอราคา";
+      }
+    });
+
+    async function renderComparison() {
+      const tbody = document.getElementById("comparisonBody");
+      tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">กำลังโหลดข้อมูล...</td></tr>`;
+      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(savedPin)}`);
+      const data = await res.json();
+      renderTable(data.quotes || []);
+    }
+
+    function renderTable(allQuotes) {
+      const selectedProject = document.getElementById("filterProject").value;
+      const tbody = document.getElementById("comparisonBody");
+      let quotes = allQuotes;
+
+      if (selectedProject !== "ALL") {
+        quotes = quotes.filter((q) => q.project === selectedProject);
+      }
+
+      if (quotes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
+        return;
+      }
+
+      const minPriceByProject = {};
+      for (const q of quotes) {
+        if (!(q.project in minPriceByProject) || q.price < minPriceByProject[q.project]) {
+          minPriceByProject[q.project] = q.price;
+        }
+      }
+
+      quotes.sort((a, b) => a.project.localeCompare(b.project) || a.price - b.price);
+
+      tbody.innerHTML = quotes.map((q) => {
+        const isLowest = q.price === minPriceByProject[q.project];
+        return `
+          <tr class="${isLowest ? "best-price" : ""}">
+            <td>${escapeHtml(q.project)}</td>
+            <td>${escapeHtml(q.supplier)}</td>
+            <td>${q.price.toLocaleString("th-TH", { minimumFractionDigits: 2 })} ${isLowest ? '<span class="badge">ต่ำสุด</span>' : ""}</td>
+            <td>${q.days}</td>
+            <td>${escapeHtml(q.remark)}</td>
+            <td>${escapeHtml(q.submittedAt)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
