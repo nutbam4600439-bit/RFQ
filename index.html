@@ -133,11 +133,7 @@
           <div class="grid-2">
             <div>
               <label for="projectSelect">เลือก Project</label>
-              <select id="projectSelect" required>
-                <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
-                <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
-                <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
-              </select>
+              <select id="projectSelect" required></select>
             </div>
             <div>
               <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
@@ -196,9 +192,6 @@
             <label for="filterProject">กรองตาม Project</label>
             <select id="filterProject" onchange="renderBuyerTable()">
               <option value="ALL">ทุก Project</option>
-              <option value="PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A">PRJ-2026-01 | งานปรับปรุงระบบไฟฟ้าอาคาร A</option>
-              <option value="PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง">PRJ-2026-02 | จัดซื้อคอมพิวเตอร์สำนักงาน 25 เครื่อง</option>
-              <option value="PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย">PRJ-2026-03 | งานติดตั้งกล้องวงจรปิดและระบบเครือข่าย</option>
             </select>
           </div>
           <button class="secondary" onclick="refreshPortalData()">รีเฟรช</button>
@@ -224,8 +217,36 @@
   </main>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbx6mXMk6o5L_pEDoYqE4MOQfpH4onS93MyCtJwh9tdMeUek4KDqQT8AOwgw68rl5ef1/exec";
-    let session = { pin: "", role: "", userName: "", supplierCode: "", quotes: [] };
+    const API_URL = "https://script.google.com/macros/s/AKfycbyNingp2ggjmMovyrSbZBksP3cSY5OaRdmTMOf6c696ikT0CiHDBbor5MBOYPQ_d5Lo/exec";
+    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+
+    function populateProjectDropdowns(projects) {
+      const list = Array.isArray(projects) ? projects : [];
+      const supplierSelect = document.getElementById("projectSelect");
+      const buyerSelect = document.getElementById("filterProject");
+
+      const currentSupplierVal = supplierSelect.value;
+      const currentBuyerVal = buyerSelect.value;
+
+      if (list.length > 0) {
+        supplierSelect.innerHTML = list
+          .map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+          .join("");
+        if (currentSupplierVal && list.includes(currentSupplierVal)) {
+          supplierSelect.value = currentSupplierVal;
+        }
+      } else {
+        supplierSelect.innerHTML = `<option value="">-- ยังไม่มี Project ที่เปิดใช้งาน --</option>`;
+      }
+
+      buyerSelect.innerHTML =
+        `<option value="ALL">ทุก Project</option>` +
+        list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+
+      if (currentBuyerVal && (currentBuyerVal === "ALL" || list.includes(currentBuyerVal))) {
+        buyerSelect.value = currentBuyerVal;
+      }
+    }
 
     async function login() {
       const pin = document.getElementById("loginPin").value.trim();
@@ -249,8 +270,11 @@
           role: data.role,
           userName: data.userName || data.supplierName || "",
           supplierCode: data.supplierCode || "",
+          projects: data.projects || [],
           quotes: data.quotes || []
         };
+
+        populateProjectDropdowns(session.projects);
 
         errEl.textContent = "";
         document.getElementById("loginCard").classList.add("hidden");
@@ -275,7 +299,7 @@
     }
 
     function logout() {
-      session = { pin: "", role: "", userName: "", supplierCode: "", quotes: [] };
+      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
       document.getElementById("loginPin").value = "";
       document.getElementById("userBar").classList.add("hidden");
       document.getElementById("supplierPortal").classList.add("hidden");
@@ -288,7 +312,9 @@
       const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`);
       const data = await res.json();
       if (!data.error) {
+        session.projects = data.projects || [];
         session.quotes = data.quotes || [];
+        populateProjectDropdowns(session.projects);
         if (session.role === "admin") renderBuyerTable();
         else renderSupplierTable();
       }
@@ -298,8 +324,17 @@
       const target = session.quotes.find(q => String(q.id) === String(quoteId));
       if (!target) return;
 
+      const supplierSelect = document.getElementById("projectSelect");
+      const hasOption = Array.from(supplierSelect.options).some(opt => opt.value === target.project);
+      if (!hasOption && target.project) {
+        const extraOpt = document.createElement("option");
+        extraOpt.value = target.project;
+        extraOpt.textContent = `${target.project} (รายการเดิม)`;
+        supplierSelect.appendChild(extraOpt);
+      }
+
       document.getElementById("editingQuoteId").value = target.id;
-      document.getElementById("projectSelect").value = target.project;
+      supplierSelect.value = target.project;
       document.getElementById("priceInput").value = target.price;
       document.getElementById("deliveryDays").value = target.days;
       document.getElementById("remarkInput").value = target.remark === "-" ? "" : target.remark;
@@ -322,6 +357,12 @@
 
     document.getElementById("quoteForm").addEventListener("submit", async function (e) {
       e.preventDefault();
+      const projectVal = document.getElementById("projectSelect").value;
+      if (!projectVal) {
+        alert("กรุณาเลือก Project");
+        return;
+      }
+
       const btn = document.getElementById("submitQuoteBtn");
       btn.disabled = true;
       btn.textContent = "กำลังบันทึก...";
@@ -329,7 +370,7 @@
       const payload = {
         pin: session.pin,
         id: document.getElementById("editingQuoteId").value,
-        project: document.getElementById("projectSelect").value,
+        project: projectVal,
         supplier: session.userName,
         supplierCode: session.supplierCode,
         price: parseFloat(document.getElementById("priceInput").value),
@@ -352,7 +393,6 @@
         alertBox.className = "alert success";
         resetFormMode();
 
-        // รอ 1.5 วินาทีให้ Google Sheet บันทึกเสร็จ แล้วโหลดรายการงานของ Supplier มาอัปเดต
         setTimeout(refreshPortalData, 1500);
       } catch (err) {
         alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่");
