@@ -250,7 +250,7 @@ function ensureProjectDetailHeaders_(sheet) {
       headers.push(field);
     }
   });
-  return readTable_(sheet, PROJECT_FIELDS);
+  return readTable_(sheet, PROJECT_FIELDS.concat(PROJECT_DETAIL_FIELDS));
 }
 
 function validateProjectUrl_(value) {
