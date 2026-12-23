@@ -309,6 +309,7 @@
       <nav id="adminNav" class="card" aria-label="เมนู Admin" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
         <button type="button" class="primary" data-admin-page="projects" aria-pressed="true">Project และราคา</button>
         <button type="button" class="secondary" data-admin-page="accounts" aria-pressed="false">ตั้งรหัสและจัดการ Supplier</button>
+        <button type="button" class="secondary" id="adminRefreshBtn" onclick="refreshAdminData()">รีเฟรชข้อมูล</button>
       </nav>
       <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
       <div id="adminProjectsPage">
@@ -611,8 +612,24 @@
       document.getElementById("loginCard").classList.remove("hidden");
     }
 
+    async function refreshAdminData() {
+      const button = document.getElementById("adminRefreshBtn");
+      if (button) {
+        button.disabled = true;
+        button.textContent = "กำลังรีเฟรช...";
+      }
+      const refreshed = await refreshPortalData();
+      if (session.role === "admin") {
+        showAdminAlert(
+          refreshed ? "อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว" : "รีเฟรชข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง",
+          refreshed
+        );
+      }
+    }
+
     async function refreshPortalData() {
       if (!session.pin) return false;
+      const scrollTop = window.scrollY;
       const refreshButtons = document.querySelectorAll('button[onclick="refreshPortalData()"]');
       refreshButtons.forEach(button => {
         button.disabled = true;
@@ -637,6 +654,7 @@
           } else {
             renderSupplierTable();
           }
+          window.scrollTo({ top: scrollTop, behavior: "instant" });
           return true;
         }
         return false;
@@ -651,8 +669,17 @@
           button.disabled = false;
           button.textContent = button.dataset.originalText || "รีเฟรช";
         });
+        const adminRefreshButton = document.getElementById("adminRefreshBtn");
+        if (adminRefreshButton) {
+          adminRefreshButton.disabled = false;
+          adminRefreshButton.textContent = "รีเฟรชข้อมูล";
+        }
       }
     }
+
+    window.setInterval(() => {
+      if (session.pin) refreshPortalData();
+    }, 60000);
 
     function startEditQuote(quoteId) {
       const target = session.quotes.find(q => String(q.id) === String(quoteId));
