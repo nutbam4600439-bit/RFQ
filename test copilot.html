@@ -224,6 +224,19 @@
           <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
         </form>
         <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>สถานะ</th>
+                <th>ใบเสนอราคา</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="adminProjectsBody"></tbody>
+          </table>
+        </div>
       </section>
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
@@ -261,7 +274,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx6mXMk6o5L_pEDoYqE4MOQfpH4onS93MyCtJwh9tdMeUek4KDqQT8AOwgw68rl5ef1/exec";
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
-    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [], managedProjects: [] };
 
     function populateProjectDropdowns(projects) {
       const list = Array.isArray(projects) ? projects : [];
@@ -319,7 +332,8 @@
           userName: data.userName || data.supplierName || "",
           supplierCode: data.supplierCode || "",
           projects: data.projects || [],
-          quotes: data.quotes || []
+          quotes: data.quotes || [],
+          managedProjects: data.managedProjects || []
         };
 
         populateProjectDropdowns(session.projects);
@@ -333,6 +347,7 @@
         if (session.role === "admin") {
           document.getElementById("supplierPortal").classList.add("hidden");
           document.getElementById("buyerPortal").classList.remove("hidden");
+          renderProjectManager();
           renderBuyerTable();
         } else {
           document.getElementById("buyerPortal").classList.add("hidden");
@@ -355,7 +370,7 @@
     });
 
     function logout() {
-      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [], managedProjects: [] };
       document.getElementById("loginPin").value = "";
       document.getElementById("userBar").classList.add("hidden");
       document.getElementById("supplierPortal").classList.add("hidden");
@@ -378,9 +393,14 @@
         if (!data.error) {
           session.projects = data.projects || [];
           session.quotes = data.quotes || [];
+          session.managedProjects = data.managedProjects || [];
           populateProjectDropdowns(session.projects);
-          if (session.role === "admin") renderBuyerTable();
-          else renderSupplierTable();
+          if (session.role === "admin") {
+            renderProjectManager();
+            renderBuyerTable();
+          } else {
+            renderSupplierTable();
+          }
           return true;
         }
         return false;
@@ -661,6 +681,67 @@
         button,
         "ลบใบเสนอราคาเรียบร้อยแล้ว",
         () => !session.quotes.some(item => String(item.id) === String(quoteId))
+      );
+    }
+
+    function renderProjectManager() {
+      const tbody = document.getElementById("adminProjectsBody");
+      const projects = session.managedProjects || [];
+      if (projects.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="note" style="text-align:center;">ยังไม่มี Project</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = projects.map(project => `
+        <tr>
+          <td>${escapeHtml(project.name)}</td>
+          <td>${project.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
+          <td>${Number(project.quoteCount) || 0}</td>
+          <td style="white-space: nowrap;">
+            <button type="button" class="secondary" data-project-action="${project.active ? "close" : "reopen"}" data-project-name="${escapeHtml(project.name)}">
+              ${project.active ? "ปิด Project" : "เปิด Project"}
+            </button>
+            <button type="button" class="delete-btn" data-project-action="delete" data-project-name="${escapeHtml(project.name)}" ${project.quoteCount > 0 ? "disabled title=\"มีใบเสนอราคาอยู่ ลบถาวรไม่ได้\"" : ""}>
+              ลบถาวร
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-project-action]").forEach(button => {
+        button.addEventListener("click", () => {
+          const projectName = button.dataset.projectName;
+          if (button.dataset.projectAction === "delete") {
+            deleteProject(projectName, button);
+          } else {
+            setProjectActive(projectName, button.dataset.projectAction === "reopen", button);
+          }
+        });
+      });
+    }
+
+    async function setProjectActive(project, active, button) {
+      if (active && !window.confirm(`ยืนยันเปิด Project "${project}" ให้ Supplier เสนอราคาได้อีกครั้งหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "setProjectActive", project, active },
+        button,
+        active ? `เปิด Project "${project}" แล้ว` : `ปิด Project "${project}" แล้ว`,
+        () => session.managedProjects.some(item => item.name === project && item.active === active)
+      );
+    }
+
+    async function deleteProject(project, button) {
+      const item = session.managedProjects.find(entry => entry.name === project);
+      if (!item || item.quoteCount > 0) {
+        showAdminAlert("Project ที่มีใบเสนอราคาอยู่จะลบถาวรไม่ได้ ให้ปิด Project แทน");
+        return;
+      }
+      if (!window.confirm(`ยืนยันลบ Project "${project}" ถาวรหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "deleteProject", project },
+        button,
+        `ลบ Project "${project}" เรียบร้อยแล้ว`,
+        () => !session.managedProjects.some(entry => entry.name === project)
       );
     }
 

@@ -28,8 +28,8 @@ Do not put real PINs, spreadsheet IDs, or Drive IDs in this repository. Supplier
 1. Deploy the Apps Script as a **Web app**, executing as the spreadsheet owner. Choose an access setting that lets your intended users reach the page; the app validates their PIN on each request.
 2. Authorize the requested Sheets and Drive permissions during deployment.
 3. Copy the deployed web app URL ending in `/exec` and replace `API_URL` in `test copilot.html`.
-4. Publish/reload the updated HTML page and test admin login, adding a project, deleting a quote, and supplier login/submission.
+4. Publish/reload the updated HTML page and test admin login, adding/closing/reopening a project, deleting an empty project, deleting a quote, and supplier login/submission.
 
-Deleting a quote removes its row from `Quotes`. It does not trash the Drive attachment, to avoid deleting a file that may still be needed elsewhere. Newly uploaded files inherit the Drive folder's access settings; share that folder only with the intended users.
+Closing a project marks it inactive in `Projects`, hides it from suppliers, and preserves its quotes. A project can be permanently deleted only when it has no quotes. Deleting a quote removes its row from `Quotes`; it does not trash the Drive attachment, to avoid deleting a file that may still be needed elsewhere. Newly uploaded files inherit the Drive folder's access settings; share that folder only with the intended users.
 
 The supplier passcodes are visible in the provided sheet screenshot. If those are active credentials, rotate them before using this deployment.

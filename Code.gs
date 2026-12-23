@@ -26,6 +26,7 @@ function doGet(e) {
   try {
     const user = authenticate_(String((e && e.parameter && e.parameter.pin) || ""));
     if (!user) return json_({ error: "Invalid PIN" });
+    const quotes = listQuotes_(user);
 
     return json_({
       role: user.role,
@@ -33,7 +34,8 @@ function doGet(e) {
       supplierName: user.userName,
       supplierCode: user.supplierCode || "",
       projects: listProjects_(),
-      quotes: listQuotes_(user)
+      quotes,
+      managedProjects: user.role === "admin" ? listManagedProjects_(quotes) : []
     });
   } catch (error) {
     console.error(error);
@@ -47,19 +49,33 @@ function doPost(e) {
     const user = authenticate_(String(payload.pin || ""));
     if (!user) return json_({ error: "Invalid PIN" });
 
-    if (payload.action === "addProject") {
-      requireAdmin_(user);
-      return json_({ ok: true, project: addProject_(payload.project) });
-    }
+    return withScriptLock_(() => {
+      if (payload.action === "addProject") {
+        requireAdmin_(user);
+        return json_({ ok: true, project: addProject_(payload.project) });
+      }
 
-    if (payload.action === "deleteQuote") {
-      requireAdmin_(user);
-      deleteQuote_(payload.id);
+      if (payload.action === "setProjectActive") {
+        requireAdmin_(user);
+        setProjectActive_(payload.project, payload.active);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "deleteProject") {
+        requireAdmin_(user);
+        deleteProject_(payload.project);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "deleteQuote") {
+        requireAdmin_(user);
+        deleteQuote_(payload.id);
+        return json_({ ok: true });
+      }
+
+      saveQuote_(user, payload);
       return json_({ ok: true });
-    }
-
-    saveQuote_(user, payload);
-    return json_({ ok: true });
+    });
   } catch (error) {
     console.error(error);
     return json_({ error: String(error.message || "Unable to save data") });
@@ -103,6 +119,24 @@ function listProjects_() {
     .filter(Boolean);
 }
 
+function listManagedProjects_(quotes) {
+  const data = readTable_(getSheet_(SHEETS.projects), PROJECT_FIELDS);
+  const quoteCounts = {};
+  quotes.forEach(quote => {
+    quoteCounts[quote.project] = (quoteCounts[quote.project] || 0) + 1;
+  });
+  return data.rows
+    .map(row => {
+      const name = String(row[data.indexes.ProjectName] || "").trim();
+      return {
+        name,
+        active: isActive_(row[data.indexes.Active]),
+        quoteCount: quoteCounts[name] || 0
+      };
+    })
+    .filter(project => project.name);
+}
+
 function listQuotes_(user) {
   const data = readTable_(getSheet_(SHEETS.quotes), QUOTE_FIELDS);
   return data.rows
@@ -142,6 +176,34 @@ function addProject_(value) {
     Active: true
   });
   return project;
+}
+
+function setProjectActive_(value, active) {
+  if (typeof active !== "boolean") throw new Error("Project status must be true or false");
+  const project = String(value || "").trim();
+  if (!project) throw new Error("Project name is required");
+
+  const sheet = getSheet_(SHEETS.projects);
+  const data = readTable_(sheet, PROJECT_FIELDS);
+  const row = data.rows.find(item => String(item[data.indexes.ProjectName] || "").trim() === project);
+  if (!row) throw new Error("Project not found");
+  sheet.getRange(row.__rowNumber, data.indexes.Active + 1).setValue(active);
+}
+
+function deleteProject_(value) {
+  const project = String(value || "").trim();
+  if (!project) throw new Error("Project name is required");
+
+  const quotes = readTable_(getSheet_(SHEETS.quotes), QUOTE_FIELDS);
+  if (quotes.rows.some(row => String(row[quotes.indexes.Project] || "").trim() === project)) {
+    throw new Error("Project has quotes; close it instead of deleting it");
+  }
+
+  const sheet = getSheet_(SHEETS.projects);
+  const data = readTable_(sheet, PROJECT_FIELDS);
+  const row = data.rows.find(item => String(item[data.indexes.ProjectName] || "").trim() === project);
+  if (!row) throw new Error("Project not found");
+  sheet.deleteRow(row.__rowNumber);
 }
 
 function deleteQuote_(id) {
@@ -273,6 +335,16 @@ function isActive_(value) {
 
 function requireAdmin_(user) {
   if (user.role !== "admin") throw new Error("Admin access required");
+}
+
+function withScriptLock_(callback) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return callback();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function formatDate_(value) {
