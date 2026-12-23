@@ -210,6 +210,24 @@
           </table>
         </div>
       </section>
+      <section class="card">
+        <h2 style="margin-top: 0;">เปลี่ยนรหัส Supplier</h2>
+        <p class="note">ตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร</p>
+        <form id="supplierOwnPinForm" class="grid-2">
+          <div>
+            <label for="supplierOwnNewPin">รหัสใหม่</label>
+            <input id="supplierOwnNewPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <label for="supplierOwnConfirmPin">ยืนยันรหัสใหม่</label>
+            <input id="supplierOwnConfirmPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <button type="submit" class="primary">เปลี่ยนรหัส</button>
+          </div>
+        </form>
+        <p id="supplierPinAlert" class="alert" role="status" aria-live="polite"></p>
+      </section>
     </div>
 
     <!-- มุมมองของ Buyer / Admin -->
@@ -237,6 +255,59 @@
             <tbody id="adminProjectsBody"></tbody>
           </table>
         </div>
+      </section>
+      <section class="card">
+        <h2 style="margin-top: 0;">จัดการ Supplier</h2>
+        <p class="note">การปิดบัญชีจะกันไม่ให้เข้าสู่ระบบ แต่เก็บประวัติใบเสนอราคาไว้</p>
+        <form id="supplierForm" class="grid-2">
+          <div>
+            <label for="newSupplierCode">รหัส Supplier</label>
+            <input id="newSupplierCode" type="text" maxlength="40" required placeholder="เช่น SUP-TGT19" />
+          </div>
+          <div>
+            <label for="newSupplierName">ชื่อบริษัท / Supplier</label>
+            <input id="newSupplierName" type="text" maxlength="120" required />
+          </div>
+          <div>
+            <label for="newSupplierPin">รหัส PIN เริ่มต้น</label>
+            <input id="newSupplierPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div style="align-self: end;">
+            <button id="addSupplierBtn" type="submit" class="primary">เพิ่ม Supplier</button>
+          </div>
+        </form>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัส Supplier</th>
+                <th>ชื่อบริษัท</th>
+                <th>สถานะ</th>
+                <th>ตั้ง/รีเซ็ตรหัส</th>
+                <th>จัดการบัญชี</th>
+              </tr>
+            </thead>
+            <tbody id="adminSuppliersBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card">
+        <h2 style="margin-top: 0;">เปลี่ยนรหัส Admin</h2>
+        <p class="note">ตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร</p>
+        <form id="adminOwnPinForm" class="grid-2">
+          <div>
+            <label for="adminOwnNewPin">รหัสใหม่</label>
+            <input id="adminOwnNewPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <label for="adminOwnConfirmPin">ยืนยันรหัสใหม่</label>
+            <input id="adminOwnConfirmPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <button type="submit" class="primary">เปลี่ยนรหัส Admin</button>
+          </div>
+        </form>
+        <p id="adminPinAlert" class="alert" role="status" aria-live="polite"></p>
       </section>
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
@@ -274,7 +345,16 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx6mXMk6o5L_pEDoYqE4MOQfpH4onS93MyCtJwh9tdMeUek4KDqQT8AOwgw68rl5ef1/exec";
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
-    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [], managedProjects: [] };
+    let session = {
+      pin: "",
+      role: "",
+      userName: "",
+      supplierCode: "",
+      projects: [],
+      quotes: [],
+      managedProjects: [],
+      managedSuppliers: []
+    };
 
     function populateProjectDropdowns(projects) {
       const list = Array.isArray(projects) ? projects : [];
@@ -333,7 +413,8 @@
           supplierCode: data.supplierCode || "",
           projects: data.projects || [],
           quotes: data.quotes || [],
-          managedProjects: data.managedProjects || []
+          managedProjects: data.managedProjects || [],
+          managedSuppliers: data.managedSuppliers || []
         };
 
         populateProjectDropdowns(session.projects);
@@ -348,6 +429,7 @@
           document.getElementById("supplierPortal").classList.add("hidden");
           document.getElementById("buyerPortal").classList.remove("hidden");
           renderProjectManager();
+          renderSupplierManager();
           renderBuyerTable();
         } else {
           document.getElementById("buyerPortal").classList.add("hidden");
@@ -370,7 +452,16 @@
     });
 
     function logout() {
-      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [], managedProjects: [] };
+      session = {
+        pin: "",
+        role: "",
+        userName: "",
+        supplierCode: "",
+        projects: [],
+        quotes: [],
+        managedProjects: [],
+        managedSuppliers: []
+      };
       document.getElementById("loginPin").value = "";
       document.getElementById("userBar").classList.add("hidden");
       document.getElementById("supplierPortal").classList.add("hidden");
@@ -394,9 +485,11 @@
           session.projects = data.projects || [];
           session.quotes = data.quotes || [];
           session.managedProjects = data.managedProjects || [];
+          session.managedSuppliers = data.managedSuppliers || [];
           populateProjectDropdowns(session.projects);
           if (session.role === "admin") {
             renderProjectManager();
+            renderSupplierManager();
             renderBuyerTable();
           } else {
             renderSupplierTable();
@@ -614,6 +707,93 @@
       }
     }
 
+    function showPinAlert(elementId, message, success = false) {
+      const alertBox = document.getElementById(elementId);
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
+    }
+
+    function isValidNewPin(pin) {
+      return /^[A-Za-z0-9][A-Za-z0-9!@#$%^&*()_.-]{7,63}$/.test(pin);
+    }
+
+    async function changeOwnPin(e, role) {
+      e.preventDefault();
+      const isAdmin = role === "admin";
+      const prefix = isAdmin ? "adminOwn" : "supplierOwn";
+      const alertId = isAdmin ? "adminPinAlert" : "supplierPinAlert";
+      const form = e.currentTarget;
+      const newPin = document.getElementById(`${prefix}NewPin`).value.trim();
+      const confirmPin = document.getElementById(`${prefix}ConfirmPin`).value.trim();
+      const button = form.querySelector('button[type="submit"]');
+
+      if (!isValidNewPin(newPin)) {
+        showPinAlert(alertId, "รหัสต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showPinAlert(alertId, "รหัสใหม่และการยืนยันไม่ตรงกัน");
+        return;
+      }
+      if (newPin === session.pin) {
+        showPinAlert(alertId, "รหัสใหม่ต้องไม่ซ้ำกับรหัสปัจจุบัน");
+        return;
+      }
+
+      const oldPin = session.pin;
+      button.disabled = true;
+      button.textContent = "กำลังเปลี่ยนรหัส...";
+      showPinAlert(alertId, "กำลังเปลี่ยนรหัส...");
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "changeOwnPin", pin: oldPin, newPin })
+        });
+
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(newPin)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("PIN verification failed");
+        const data = await res.json();
+        if (data.error || data.role !== session.role ||
+            (session.role === "supplier" && data.supplierCode !== session.supplierCode)) {
+          throw new Error("PIN change could not be verified");
+        }
+
+        session.pin = newPin;
+        session.projects = data.projects || [];
+        session.quotes = data.quotes || [];
+        session.managedProjects = data.managedProjects || [];
+        session.managedSuppliers = data.managedSuppliers || [];
+        populateProjectDropdowns(session.projects);
+        if (session.role === "admin") {
+          renderProjectManager();
+          renderSupplierManager();
+          renderBuyerTable();
+        } else {
+          renderSupplierTable();
+        }
+        form.reset();
+        showPinAlert(alertId, "เปลี่ยนรหัสเรียบร้อยแล้ว", true);
+      } catch (err) {
+        showPinAlert(alertId, "ยืนยันการเปลี่ยนรหัสไม่ได้ หากเปลี่ยนสำเร็จแล้ว ให้เข้าสู่ระบบใหม่ด้วยรหัสใหม่");
+      } finally {
+        button.disabled = false;
+        button.textContent = isAdmin ? "เปลี่ยนรหัส Admin" : "เปลี่ยนรหัส";
+      }
+    }
+
+    document.getElementById("adminOwnPinForm").addEventListener("submit", e => changeOwnPin(e, "admin"));
+    document.getElementById("supplierOwnPinForm").addEventListener("submit", e => changeOwnPin(e, "supplier"));
+
     async function sendAdminAction(payload, button, successMessage, verifyChange) {
       button.disabled = true;
       const originalText = button.textContent;
@@ -664,6 +844,32 @@
         () => session.projects.includes(project)
       );
       if (session.projects.includes(project)) input.value = "";
+    });
+
+    document.getElementById("supplierForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const supplierCode = document.getElementById("newSupplierCode").value.trim();
+      const supplierName = document.getElementById("newSupplierName").value.trim();
+      const newPin = document.getElementById("newSupplierPin").value.trim();
+      if (!isValidNewPin(newPin)) {
+        showAdminAlert("PIN ต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        return;
+      }
+      if (session.managedSuppliers.some(item => item.supplierCode.toLocaleLowerCase() === supplierCode.toLocaleLowerCase())) {
+        showAdminAlert("รหัส Supplier นี้มีอยู่แล้ว");
+        return;
+      }
+
+      const button = document.getElementById("addSupplierBtn");
+      await sendAdminAction(
+        { action: "addSupplier", supplierCode, supplierName, newPin },
+        button,
+        `เพิ่ม Supplier "${supplierCode}" เรียบร้อยแล้ว`,
+        () => session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active)
+      );
+      if (session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active)) {
+        document.getElementById("supplierForm").reset();
+      }
     });
 
     async function deleteQuote(quoteId) {
@@ -743,6 +949,99 @@
         `ลบ Project "${project}" เรียบร้อยแล้ว`,
         () => !session.managedProjects.some(entry => entry.name === project)
       );
+    }
+
+    function renderSupplierManager() {
+      const tbody = document.getElementById("adminSuppliersBody");
+      const suppliers = session.managedSuppliers || [];
+      if (suppliers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = suppliers.map(supplier => `
+        <tr>
+          <td>${escapeHtml(supplier.supplierCode)}</td>
+          <td>${escapeHtml(supplier.supplierName)}</td>
+          <td>${supplier.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
+          <td>
+            <input type="password" minlength="8" maxlength="64" autocomplete="new-password" data-new-supplier-pin="${escapeHtml(supplier.supplierCode)}" aria-label="รหัสใหม่ของ ${escapeHtml(supplier.supplierName)}" />
+            <button type="button" class="secondary" data-supplier-action="set-pin" data-supplier-code="${escapeHtml(supplier.supplierCode)}">ตั้งรหัส</button>
+          </td>
+          <td>
+            <button type="button" class="secondary" data-supplier-action="${supplier.active ? "deactivate" : "reactivate"}" data-supplier-code="${escapeHtml(supplier.supplierCode)}">
+              ${supplier.active ? "ปิดบัญชี" : "เปิดบัญชี"}
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-supplier-action]").forEach(button => {
+        button.addEventListener("click", () => {
+          const code = button.dataset.supplierCode;
+          if (button.dataset.supplierAction === "set-pin") {
+            setSupplierPin(code, button);
+          } else {
+            setSupplierActive(code, button.dataset.supplierAction === "reactivate", button);
+          }
+        });
+      });
+    }
+
+    async function setSupplierActive(supplierCode, active, button) {
+      if (!window.confirm(
+        active
+          ? `ยืนยันเปิดบัญชี Supplier "${supplierCode}" อีกครั้งหรือไม่?`
+          : `ยืนยันปิดบัญชี Supplier "${supplierCode}"? ประวัติใบเสนอราคาจะยังคงอยู่`
+      )) return;
+      await sendAdminAction(
+        { action: "setSupplierActive", supplierCode, active },
+        button,
+        active ? `เปิดบัญชี "${supplierCode}" แล้ว` : `ปิดบัญชี "${supplierCode}" แล้ว`,
+        () => session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active === active)
+      );
+    }
+
+    async function setSupplierPin(supplierCode, button) {
+      const row = button.closest("tr");
+      const input = row.querySelector(`[data-new-supplier-pin="${CSS.escape(supplierCode)}"]`);
+      const currentSupplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+      const newPin = input.value.trim();
+      if (!currentSupplier) {
+        showAdminAlert("ไม่พบ Supplier นี้ในระบบ");
+        return;
+      }
+      if (!isValidNewPin(newPin)) {
+        showAdminAlert("PIN ต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        input.focus();
+        return;
+      }
+
+      const oldPinUpdatedAt = currentSupplier.pinUpdatedAt;
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "กำลังตั้งรหัส...";
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "setSupplierPin", supplierCode, newPin, pin: session.pin })
+        });
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        const refreshed = await refreshPortalData();
+        const updatedSupplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+        if (!refreshed || !updatedSupplier || updatedSupplier.pinUpdatedAt === oldPinUpdatedAt) {
+          throw new Error("Supplier PIN change could not be verified");
+        }
+        input.value = "";
+        showAdminAlert(`ตั้งรหัส Supplier "${supplierCode}" เรียบร้อยแล้ว`, true);
+      } catch (err) {
+        showAdminAlert("ยืนยันการตั้งรหัสไม่ได้ ตรวจสอบ PIN ใหม่หรือการ Deploy แล้วลองอีกครั้ง");
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
     }
 
     function renderSupplierTable() {

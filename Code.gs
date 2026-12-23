@@ -35,7 +35,8 @@ function doGet(e) {
       supplierCode: user.supplierCode || "",
       projects: listProjects_(),
       quotes,
-      managedProjects: user.role === "admin" ? listManagedProjects_(quotes) : []
+      managedProjects: user.role === "admin" ? listManagedProjects_(quotes) : [],
+      managedSuppliers: user.role === "admin" ? listManagedSuppliers_() : []
     });
   } catch (error) {
     console.error(error);
@@ -53,6 +54,28 @@ function doPost(e) {
       if (payload.action === "addProject") {
         requireAdmin_(user);
         return json_({ ok: true, project: addProject_(payload.project) });
+      }
+
+      if (payload.action === "addSupplier") {
+        requireAdmin_(user);
+        return json_({ ok: true, supplier: addSupplier_(payload) });
+      }
+
+      if (payload.action === "setSupplierActive") {
+        requireAdmin_(user);
+        setSupplierActive_(payload.supplierCode, payload.active);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "setSupplierPin") {
+        requireAdmin_(user);
+        setSupplierPin_(payload.supplierCode, payload.newPin);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "changeOwnPin") {
+        changeOwnPin_(user, String(payload.pin || ""), payload.newPin);
+        return json_({ ok: true });
       }
 
       if (payload.action === "setProjectActive") {
@@ -137,6 +160,19 @@ function listManagedProjects_(quotes) {
     .filter(project => project.name);
 }
 
+function listManagedSuppliers_() {
+  const data = readTable_(getSheet_(SHEETS.users), USER_FIELDS);
+  const updatedAtIndex = data.headers.indexOf("PinUpdatedAt");
+  return data.rows
+    .map(row => ({
+      supplierCode: String(row[data.indexes.SupplierCode] || ""),
+      supplierName: String(row[data.indexes.SupplierName] || ""),
+      active: isActive_(row[data.indexes.Active]),
+      pinUpdatedAt: updatedAtIndex < 0 ? "" : formatDate_(row[updatedAtIndex])
+    }))
+    .filter(supplier => supplier.supplierCode);
+}
+
 function listQuotes_(user) {
   const data = readTable_(getSheet_(SHEETS.quotes), QUOTE_FIELDS);
   return data.rows
@@ -176,6 +212,115 @@ function addProject_(value) {
     Active: true
   });
   return project;
+}
+
+function addSupplier_(payload) {
+  const supplierCode = String(payload.supplierCode || "").trim();
+  const supplierName = String(payload.supplierName || "").trim();
+  const pin = validatePin_(payload.newPin);
+  if (!/^[A-Za-z0-9_-]{2,40}$/.test(supplierCode)) {
+    throw new Error("Supplier code must be 2–40 letters, numbers, underscores, or hyphens");
+  }
+  if (!supplierName || supplierName.length > 120) throw new Error("Supplier name must be 1–120 characters");
+  if (findSupplierRecord_(supplierCode)) throw new Error("Supplier code already exists");
+  ensureUniquePin_(pin, "");
+
+  const sheet = getSheet_(SHEETS.users);
+  const data = readTable_(sheet, USER_FIELDS);
+  appendRecord_(sheet, data.indexes, {
+    SupplierCode: plainText_(supplierCode),
+    SupplierName: plainText_(supplierName),
+    Passcode: pin,
+    Active: true
+  });
+  writeSupplierPin_(sheet, sheet.getLastRow(), data.indexes.Passcode, pin);
+  return { supplierCode, supplierName, active: true };
+}
+
+function setSupplierActive_(supplierCode, active) {
+  if (typeof active !== "boolean") throw new Error("Supplier status must be true or false");
+  const supplier = findSupplierRecord_(supplierCode);
+  if (!supplier) throw new Error("Supplier not found");
+  supplier.sheet
+    .getRange(supplier.row.__rowNumber, supplier.data.indexes.Active + 1)
+    .setValue(active);
+}
+
+function setSupplierPin_(supplierCode, value) {
+  const supplier = findSupplierRecord_(supplierCode);
+  if (!supplier) throw new Error("Supplier not found");
+  const pin = validatePin_(value);
+  const oldPin = String(supplier.row[supplier.data.indexes.Passcode] || "");
+  if (pin === oldPin) throw new Error("New PIN must be different");
+  ensureUniquePin_(pin, supplierCode);
+  writeSupplierPin_(supplier.sheet, supplier.row.__rowNumber, supplier.data.indexes.Passcode, pin);
+}
+
+function changeOwnPin_(user, currentPin, value) {
+  const pin = validatePin_(value);
+  if (pin === currentPin) throw new Error("New PIN must be different");
+  ensureUniquePin_(pin, user.role === "supplier" ? user.supplierCode : "");
+
+  if (user.role === "admin") {
+    PropertiesService.getScriptProperties().setProperty("ADMIN_PIN", pin);
+    return;
+  }
+
+  const supplier = findSupplierRecord_(user.supplierCode);
+  if (!supplier || !isActive_(supplier.row[supplier.data.indexes.Active])) {
+    throw new Error("Active supplier account not found");
+  }
+  writeSupplierPin_(supplier.sheet, supplier.row.__rowNumber, supplier.data.indexes.Passcode, pin);
+}
+
+function findSupplierRecord_(supplierCode) {
+  const code = String(supplierCode || "").trim();
+  if (!code) return null;
+  const sheet = getSheet_(SHEETS.users);
+  const data = readTable_(sheet, USER_FIELDS);
+  const row = data.rows.find(item =>
+    String(item[data.indexes.SupplierCode] || "").trim().toLocaleLowerCase() === code.toLocaleLowerCase()
+  );
+  return row ? { sheet, data, row } : null;
+}
+
+function validatePin_(value) {
+  const pin = String(value || "").trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9!@#$%^&*()_.-]{7,63}$/.test(pin)) {
+    throw new Error("PIN must be 8–64 characters and use letters, numbers, or !@#$%^&*()_.-");
+  }
+  return pin;
+}
+
+function ensureUniquePin_(pin, exceptSupplierCode) {
+  if (pin === PropertiesService.getScriptProperties().getProperty("ADMIN_PIN")) {
+    throw new Error("PIN is already in use");
+  }
+  const excludedCode = String(exceptSupplierCode || "").toLocaleLowerCase();
+  const data = readTable_(getSheet_(SHEETS.users), USER_FIELDS);
+  const duplicate = data.rows.some(row =>
+    String(row[data.indexes.Passcode]) === pin &&
+    String(row[data.indexes.SupplierCode] || "").trim().toLocaleLowerCase() !== excludedCode
+  );
+  if (duplicate) throw new Error("PIN is already in use");
+}
+
+function writeSupplierPin_(sheet, rowNumber, columnIndex, pin) {
+  const cell = sheet.getRange(rowNumber, columnIndex + 1);
+  cell.setNumberFormat("@");
+  cell.setValue(pin);
+  recordSupplierPinUpdate_(sheet, rowNumber);
+}
+
+function recordSupplierPinUpdate_(sheet, rowNumber) {
+  const lastColumn = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(value => String(value).trim());
+  let columnIndex = headers.indexOf("PinUpdatedAt");
+  if (columnIndex < 0) {
+    columnIndex = lastColumn;
+    sheet.getRange(1, columnIndex + 1).setValue("PinUpdatedAt");
+  }
+  sheet.getRange(rowNumber, columnIndex + 1).setValue(new Date().toISOString());
 }
 
 function setProjectActive_(value, active) {
@@ -316,6 +461,7 @@ function readTable_(sheet, requiredFields) {
   });
   return {
     indexes,
+    headers,
     rows: values.slice(1).map((row, index) => {
       row.__rowNumber = index + 2;
       return row;
