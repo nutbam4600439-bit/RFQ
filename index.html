@@ -390,6 +390,7 @@
                 <th>ชื่อบริษัท</th>
                 <th>สถานะ</th>
                 <th>ใบเสนอราคา</th>
+                <th>รหัสผ่านล่าสุด (Admin)</th>
                 <th>ตั้ง/รีเซ็ตรหัส</th>
                 <th>จัดการบัญชี</th>
               </tr>
@@ -1320,7 +1321,7 @@
       const tbody = document.getElementById("adminSuppliersBody");
       const suppliers = session.managedSuppliers || [];
       if (suppliers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
         return;
       }
 
@@ -1333,6 +1334,10 @@
           </td>
           <td>${supplier.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
           <td>${Number(supplier.quoteCount) || 0}</td>
+          <td>
+            <input type="password" readonly value="${escapeHtml(supplier.latestPin || "")}" data-latest-supplier-pin="${escapeHtml(supplier.supplierCode)}" aria-label="รหัสผ่านล่าสุดของ ${escapeHtml(supplier.supplierName)}" />
+            <button type="button" class="secondary" data-supplier-action="toggle-pin" data-supplier-code="${escapeHtml(supplier.supplierCode)}">แสดง</button>
+          </td>
           <td>
             <input type="password" minlength="8" maxlength="64" autocomplete="new-password" data-new-supplier-pin="${escapeHtml(supplier.supplierCode)}" aria-label="รหัสใหม่ของ ${escapeHtml(supplier.supplierName)}" />
             <button type="button" class="secondary" data-supplier-action="set-pin" data-supplier-code="${escapeHtml(supplier.supplierCode)}">ตั้งรหัส</button>
@@ -1355,6 +1360,12 @@
             setSupplierName(code, button);
           } else if (button.dataset.supplierAction === "set-pin") {
             setSupplierPin(code, button);
+          } else if (button.dataset.supplierAction === "toggle-pin") {
+            const input = button.closest("tr").querySelector(`[data-latest-supplier-pin="${CSS.escape(code)}"]`);
+            if (!input) return;
+            const showing = input.type === "text";
+            input.type = showing ? "password" : "text";
+            button.textContent = showing ? "แสดง" : "ซ่อน";
           } else if (button.dataset.supplierAction === "delete") {
             deleteSupplier(code, button);
           } else {

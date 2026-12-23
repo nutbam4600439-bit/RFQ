@@ -201,6 +201,7 @@ function listProjectDetails_() {
 function listManagedSuppliers_(quotes) {
   const data = readTable_(getSheet_(SHEETS.users), USER_FIELDS);
   const updatedAtIndex = data.headers.indexOf("PinUpdatedAt");
+  const passcodeIndex = data.indexes.Passcode;
   const quoteCounts = Object.create(null);
   quotes.forEach(quote => {
     const code = String(quote.supplierCode || "").trim().toLocaleLowerCase();
@@ -213,6 +214,7 @@ function listManagedSuppliers_(quotes) {
         supplierCode,
         supplierName: String(row[data.indexes.SupplierName] || ""),
         active: isActive_(row[data.indexes.Active]),
+        latestPin: String(row[passcodeIndex] || ""),
         pinUpdatedAt: updatedAtIndex < 0 ? "" : formatDate_(row[updatedAtIndex]),
         quoteCount: quoteCounts[supplierCode.trim().toLocaleLowerCase()] || 0
       };
