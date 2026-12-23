@@ -6,24 +6,34 @@
   <title>เสนอราคาตาม Project</title>
   <style>
     :root {
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --danger: #dc2626;
-      --bg: #f8fafc;
+      --primary: #173b5e;
+      --primary-hover: #102d49;
+      --accent: #28678a;
+      --danger: #b42318;
+      --danger-hover: #912018;
+      --bg: #f3f6f9;
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --win-bg: #dcfce7;
-      --win-text: #166534;
+      --text: #1c2b39;
+      --muted: #657789;
+      --border: #d7e0e8;
+      --win-bg: #e9f4ef;
+      --win-text: #256246;
+      --shadow: 0 8px 24px rgba(27, 49, 68, 0.07);
+      --radius: 14px;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
-    :focus-visible { outline: 3px solid rgba(29, 78, 216, 0.25); outline-offset: 2px; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+      line-height: 1.6;
+    }
+    :focus-visible { outline: 3px solid rgba(40, 103, 138, 0.28); outline-offset: 2px; }
     header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+      background: linear-gradient(110deg, #163754, #245779);
+      color: #fff;
+      padding: 17px max(24px, calc((100% - 1280px) / 2));
       position: sticky;
       top: 0;
       z-index: 20;
@@ -31,96 +41,139 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
+      box-shadow: 0 3px 14px rgba(16, 40, 60, 0.18);
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
+    header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: 0.01em; }
     .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
-    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .user-bar span { color: rgba(255, 255, 255, 0.92); }
+    main { max-width: 1280px; margin: 30px auto 56px; padding: 0 22px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
     }
-    h2 { font-size: 1.12rem; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    .card .card { box-shadow: none; }
+    h2 { margin-bottom: 16px; color: var(--primary); font-size: 1.08rem; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    label { display: block; color: #34495c; font-size: 0.88rem; font-weight: 650; margin-bottom: 7px; }
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
+      min-height: 44px;
+      padding: 10px 13px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
+      border-radius: 9px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.94rem;
       background: #fff;
-      transition: border-color 150ms, box-shadow 150ms;
+      transition: border-color 150ms, box-shadow 150ms, background 150ms;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.10); outline: none; }
-    input:disabled, select:disabled, textarea:disabled { background: #f1f5f9; }
+    textarea { min-height: auto; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(40, 103, 138, 0.13);
+      outline: none;
+    }
+    input:disabled, select:disabled, textarea:disabled { background: #eef2f5; color: var(--muted); }
+    button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background-color 140ms, box-shadow 140ms, transform 140ms;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
     button.primary {
       background: var(--primary);
       color: #fff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(23, 59, 94, 0.16);
     }
     button.primary:hover { background: var(--primary-hover); }
-    button:disabled { opacity: 0.65; cursor: wait; }
+    button:disabled { opacity: 0.58; cursor: not-allowed; transform: none; }
     button.secondary {
-      background: #e2e8f0;
-      color: #0f172a;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
+      background: #edf2f6;
+      color: #2d4559;
+      border: 1px solid #dce5ec;
     }
+    button.secondary:hover:not(:disabled) { background: #e1eaf0; }
     button.edit-btn {
-      background: #f59e0b;
-      color: #fff;
-      border: none;
+      background: #f2e8d5;
+      color: #79551d;
+      border: 1px solid #e8d7b8;
       padding: 6px 12px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
       font-size: 0.82rem;
     }
     button.delete-btn {
-      background: var(--danger);
-      color: #fff;
-      border: none;
+      background: #fbe9e8;
+      color: var(--danger);
+      border: 1px solid #f1cecb;
       padding: 6px 12px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
       font-size: 0.82rem;
     }
+    button.delete-btn:hover:not(:disabled) { background: #f6d8d5; }
     .alert {
-      padding: 12px 14px;
-      border-radius: 8px;
+      padding: 12px 15px;
+      border: 1px solid #f0c9c5;
+      border-radius: 9px;
       margin-top: 12px;
       font-size: 0.9rem;
       display: none;
     }
-    .alert.success { display: block; background: var(--win-bg); color: var(--win-text); }
-    .note { font-size: 0.85rem; color: var(--muted); }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 0.9rem; }
-    th { background: #f1f5f9; }
-    tr.best-price td { background: var(--win-bg); font-weight: 600; }
+    .alert.success { display: block; background: var(--win-bg); border-color: #cee3d7; color: var(--win-text); }
+    .note { color: var(--muted); font-size: 0.86rem; }
+    table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; margin-top: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 12px 13px; text-align: left; font-size: 0.9rem; vertical-align: middle; }
+    th {
+      background: #edf2f6;
+      color: #344c60;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    thead th:first-child { border-top-left-radius: 8px; }
+    thead th:last-child { border-top-right-radius: 8px; }
+    tbody tr:hover:not(.best-price) td { background: #f8fafc; }
+    tr.best-price td { background: var(--win-bg); color: #244b39; }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
-      background: var(--win-bg);
+      font-size: 0.74rem;
+      background: #d6ebdf;
       color: var(--win-text);
       font-weight: 700;
+      white-space: nowrap;
     }
-    .hidden { display: none; }
+    #loginCard { border-top: 4px solid var(--accent); }
+    #loginCard h2 { margin-top: 0; }
+    #adminProjectsPage .card, #adminAccountsPage .card { margin-bottom: 20px; }
+    #adminNav { background: #fff; }
+    [data-admin-page] { min-width: 170px; }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) {
+      header { padding: 14px 18px; }
+      header h1 { font-size: 1rem; }
+      main { margin: 18px auto 36px; padding: 0 12px; }
+      .card { padding: 17px; margin-bottom: 16px; }
+      .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+      .user-bar { width: 100%; justify-content: space-between; }
+      [data-admin-page] { flex: 1; min-width: 140px; }
+      th, td { padding: 10px; }
+    }
+    @media (max-width: 420px) {
+      header { padding-inline: 14px; }
+      .card { padding: 14px; }
+      button { padding: 9px 12px; }
+      [data-admin-page] { min-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -232,7 +285,7 @@
 
     <!-- มุมมองของ Buyer / Admin -->
     <section id="buyerPortal" class="card hidden">
-      <nav class="card" aria-label="เมนู Admin" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
+      <nav id="adminNav" class="card" aria-label="เมนู Admin" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
         <button type="button" class="primary" data-admin-page="projects" aria-pressed="true">Project และราคา</button>
         <button type="button" class="secondary" data-admin-page="accounts" aria-pressed="false">ตั้งรหัสและจัดการ Supplier</button>
       </nav>
