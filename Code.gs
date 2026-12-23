@@ -214,7 +214,25 @@ function deleteQuote_(id) {
   const data = readTable_(sheet, QUOTE_FIELDS);
   const row = data.rows.find(item => String(item[data.indexes.ID]) === quoteId);
   if (!row) throw new Error("Quote not found");
+  trashDriveAttachment_(row[data.indexes.FileUrl]);
   sheet.deleteRow(row.__rowNumber);
+}
+
+function trashDriveAttachment_(fileUrl) {
+  const url = String(fileUrl || "").trim();
+  if (!url || url === "-") return;
+
+  const driveUrl = url.match(/^https?:\/\/drive\.google\.com\/([^#]*)/i);
+  if (!driveUrl) throw new Error("Attachment is not a supported Google Drive file URL");
+
+  const path = driveUrl[1];
+  const pathMatch = path.match(/^file\/d\/([A-Za-z0-9_-]+)/i);
+  const query = path.match(/^(?:open|uc)\?([^#]*)/i);
+  const queryMatch = query && query[1].match(/(?:^|&)id=([A-Za-z0-9_-]+)/i);
+  const fileId = pathMatch ? pathMatch[1] : queryMatch && queryMatch[1];
+  if (!fileId) throw new Error("Could not identify the Drive attachment; quote was not deleted");
+
+  DriveApp.getFileById(fileId).setTrashed(true);
 }
 
 function saveQuote_(user, payload) {

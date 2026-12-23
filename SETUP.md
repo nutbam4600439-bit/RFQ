@@ -30,6 +30,6 @@ Do not put real PINs, spreadsheet IDs, or Drive IDs in this repository. Supplier
 3. Copy the deployed web app URL ending in `/exec` and replace `API_URL` in `test copilot.html`.
 4. Publish/reload the updated HTML page and test admin login, adding/closing/reopening a project, deleting an empty project, deleting a quote, and supplier login/submission.
 
-Closing a project marks it inactive in `Projects`, hides it from suppliers, and preserves its quotes. A project can be permanently deleted only when it has no quotes. Deleting a quote removes its row from `Quotes`; it does not trash the Drive attachment, to avoid deleting a file that may still be needed elsewhere. Newly uploaded files inherit the Drive folder's access settings; share that folder only with the intended users.
+Closing a project marks it inactive in `Projects`, hides it from suppliers, and preserves its quotes. A project can be permanently deleted only when it has no quotes. Deleting a quote removes its row from `Quotes` and moves its supported Google Drive attachment to the owner's Drive trash. If moving the attachment fails, the quote row is kept. Deleting an empty project has no related quote attachments to remove. Newly uploaded files inherit the Drive folder's access settings; share that folder only with the intended users.
 
 The supplier passcodes are visible in the provided sheet screenshot. If those are active credentials, rotate them before using this deployment.

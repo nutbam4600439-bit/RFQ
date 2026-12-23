@@ -670,7 +670,7 @@
       const quote = session.quotes.find(item => String(item.id) === String(quoteId));
       if (!quote) return;
       const confirmed = window.confirm(
-        `ยืนยันลบใบเสนอราคาของ ${quote.supplier} ใน Project "${quote.project}" หรือไม่?`
+        `ยืนยันลบใบเสนอราคาของ ${quote.supplier} ใน Project "${quote.project}" หรือไม่?${quote.fileUrl && quote.fileUrl !== "-" ? "\nไฟล์แนบจะถูกย้ายไปถังขยะใน Google Drive" : ""}`
       );
       if (!confirmed) return;
 
