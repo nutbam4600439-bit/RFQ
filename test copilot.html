@@ -8,6 +8,7 @@
     :root {
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
+      --danger: #dc2626;
       --bg: #f8fafc;
       --card: #ffffff;
       --text: #0f172a;
@@ -18,10 +19,14 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    :focus-visible { outline: 3px solid rgba(29, 78, 216, 0.25); outline-offset: 2px; }
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
       padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -37,8 +42,9 @@
       border-radius: 12px;
       padding: 20px;
       margin-bottom: 20px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      box-shadow: 0 4px 14px rgba(15,23,42,0.06);
     }
+    h2 { font-size: 1.12rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
     input, select, textarea {
@@ -47,7 +53,11 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 0.95rem;
+      background: #fff;
+      transition: border-color 150ms, box-shadow 150ms;
     }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.10); outline: none; }
+    input:disabled, select:disabled, textarea:disabled { background: #f1f5f9; }
     button.primary {
       background: var(--primary);
       color: #fff;
@@ -58,6 +68,7 @@
       cursor: pointer;
     }
     button.primary:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.65; cursor: wait; }
     button.secondary {
       background: #e2e8f0;
       color: #0f172a;
@@ -116,12 +127,14 @@
     <section id="loginCard" class="card" style="max-width: 440px; margin: 32px auto;">
       <h2 style="margin-top: 0;">เข้าสู่ระบบ</h2>
       <p class="note">กรอกรหัสผ่าน/PIN ของ Supplier หรือ Buyer เพื่อเข้าใช้งาน</p>
+      <form id="loginForm">
       <label for="loginPin">รหัสผ่าน / PIN</label>
-      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" />
+      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" autocomplete="current-password" />
       <div style="margin-top: 14px;">
-        <button class="primary" style="width: 100%;" onclick="login()">เข้าสู่ระบบ</button>
+        <button id="loginButton" type="submit" class="primary" style="width: 100%;">เข้าสู่ระบบ</button>
       </div>
-      <p id="loginError" class="note" style="color: #dc2626; margin-top: 10px;"></p>
+      <p id="loginError" class="note" role="status" aria-live="polite" style="color: #dc2626; margin-top: 10px;"></p>
+      </form>
     </section>
 
     <!-- มุมมองของ Supplier -->
@@ -259,14 +272,19 @@
     async function login() {
       const pin = document.getElementById("loginPin").value.trim();
       const errEl = document.getElementById("loginError");
+      const loginButton = document.getElementById("loginButton");
       if (!pin) {
         errEl.textContent = "กรุณากรอกรหัสผ่าน/PIN";
+        document.getElementById("loginPin").focus();
         return;
       }
       errEl.textContent = "กำลังตรวจสอบสิทธิ์...";
+      loginButton.disabled = true;
+      loginButton.textContent = "กำลังเข้าสู่ระบบ...";
 
       try {
         const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+        if (!res.ok) throw new Error("Login request failed");
         const data = await res.json();
         if (data.error) {
           errEl.textContent = "รหัสผ่านหรือ PIN ไม่ถูกต้อง";
@@ -298,13 +316,21 @@
           document.getElementById("buyerPortal").classList.add("hidden");
           document.getElementById("supplierPortal").classList.remove("hidden");
           document.getElementById("supplierNameDisplay").value = session.userName;
-          resetFormMode();
+          resetFormMode(true);
           renderSupplierTable();
         }
       } catch (err) {
         errEl.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "เข้าสู่ระบบ";
       }
     }
+
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      login();
+    });
 
     function logout() {
       session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
@@ -317,14 +343,33 @@
 
     async function refreshPortalData() {
       if (!session.pin) return;
-      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`);
-      const data = await res.json();
-      if (!data.error) {
-        session.projects = data.projects || [];
-        session.quotes = data.quotes || [];
-        populateProjectDropdowns(session.projects);
-        if (session.role === "admin") renderBuyerTable();
-        else renderSupplierTable();
+      const refreshButtons = document.querySelectorAll('button[onclick="refreshPortalData()"]');
+      refreshButtons.forEach(button => {
+        button.disabled = true;
+        button.dataset.originalText = button.textContent;
+        button.textContent = "กำลังรีเฟรช...";
+      });
+      try {
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Refresh request failed");
+        const data = await res.json();
+        if (!data.error) {
+          session.projects = data.projects || [];
+          session.quotes = data.quotes || [];
+          populateProjectDropdowns(session.projects);
+          if (session.role === "admin") renderBuyerTable();
+          else renderSupplierTable();
+        }
+      } catch (err) {
+        if (session.role === "admin") {
+          document.getElementById("buyerBody").innerHTML =
+            `<tr><td colspan="8" class="note" style="text-align:center;color:#dc2626;">โหลดข้อมูลไม่สำเร็จ กรุณาลองรีเฟรชอีกครั้ง</td></tr>`;
+        }
+      } finally {
+        refreshButtons.forEach(button => {
+          button.disabled = false;
+          button.textContent = button.dataset.originalText || "รีเฟรช";
+        });
       }
     }
 
@@ -350,7 +395,10 @@
 
       const fileNote = document.getElementById("existingFileNote");
       if (target.fileUrl && target.fileUrl !== "-") {
-        fileNote.innerHTML = `มีไฟล์แนบเดิมอยู่แล้ว (<a href="${escapeHtml(target.fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดดูไฟล์เดิม</a>) — หากไม่เลือกไฟล์ใหม่ ระบบจะคงไฟล์เดิมไว้`;
+        const safeUrl = getSafeHttpUrl(target.fileUrl);
+        fileNote.innerHTML = safeUrl
+          ? `มีไฟล์แนบเดิมอยู่แล้ว (<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดดูไฟล์เดิม</a>) — หากไม่เลือกไฟล์ใหม่ ระบบจะคงไฟล์เดิมไว้`
+          : "ไฟล์แนบเดิมอยู่ในรูปแบบลิงก์ที่ไม่รองรับ";
       } else {
         fileNote.textContent = "";
       }
@@ -361,7 +409,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function resetFormMode() {
+    function resetFormMode(preserveAlert = false) {
       document.getElementById("editingQuoteId").value = "";
       document.getElementById("priceInput").value = "";
       document.getElementById("deliveryDays").value = "";
@@ -371,6 +419,12 @@
       document.getElementById("formHeading").textContent = "ส่งใบเสนอราคาใหม่";
       document.getElementById("submitQuoteBtn").textContent = "ยืนยันส่งใบเสนอราคา";
       document.getElementById("cancelEditBtn").classList.add("hidden");
+      if (!preserveAlert) {
+        const alertBox = document.getElementById("submitAlert");
+        alertBox.textContent = "";
+        alertBox.style.display = "none";
+        alertBox.className = "alert";
+      }
     }
 
     function readFileAsBase64(file) {
@@ -390,18 +444,55 @@
       });
     }
 
+    function getSafeHttpUrl(url) {
+      try {
+        const parsed = new URL(String(url), window.location.href);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch (err) {
+        return "";
+      }
+    }
+
     function renderFileLink(fileUrl) {
-      if (fileUrl && String(fileUrl).trim() !== "" && String(fileUrl).trim() !== "-") {
-        return `<a href="${escapeHtml(fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>`;
+      const safeUrl = getSafeHttpUrl(fileUrl);
+      if (safeUrl) {
+        return `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>`;
       }
       return `<span class="note">-</span>`;
+    }
+
+    function showSubmitAlert(message, success = true) {
+      const alertBox = document.getElementById("submitAlert");
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
     }
 
     document.getElementById("quoteForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const projectVal = document.getElementById("projectSelect").value;
       if (!projectVal) {
-        alert("กรุณาเลือก Project");
+        showSubmitAlert("กรุณาเลือก Project", false);
+        return;
+      }
+
+      const price = parseFloat(document.getElementById("priceInput").value);
+      const days = parseInt(document.getElementById("deliveryDays").value, 10);
+      if (!Number.isFinite(price) || price <= 0) {
+        showSubmitAlert("กรุณากรอกราคาที่เสนอมากกว่า 0", false);
+        document.getElementById("priceInput").focus();
+        return;
+      }
+      if (!Number.isInteger(days) || days < 1) {
+        showSubmitAlert("กรุณากรระยะเวลาส่งมอบอย่างน้อย 1 วัน", false);
+        document.getElementById("deliveryDays").focus();
         return;
       }
 
@@ -410,7 +501,12 @@
       if (fileInput && fileInput.files && fileInput.files[0]) {
         const selectedFile = fileInput.files[0];
         if (selectedFile.size > MAX_FILE_BYTES) {
-          alert("ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ใหม่");
+          showSubmitAlert("ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ใหม่", false);
+          return;
+        }
+        const allowedExtensions = /\.(pdf|xlsx|xls|csv|doc|docx|png|jpe?g)$/i;
+        if (!allowedExtensions.test(selectedFile.name)) {
+          showSubmitAlert("ชนิดไฟล์ไม่รองรับ กรุณาเลือก PDF, Excel, Word หรือรูปภาพ", false);
           return;
         }
         filePayload = await readFileAsBase64(selectedFile);
@@ -426,8 +522,8 @@
         project: projectVal,
         supplier: session.userName,
         supplierCode: session.supplierCode,
-        price: parseFloat(document.getElementById("priceInput").value),
-        days: parseInt(document.getElementById("deliveryDays").value, 10),
+        price,
+        days,
         remark: document.getElementById("remarkInput").value.trim() || "-",
         file: filePayload
       };
@@ -440,19 +536,22 @@
           body: JSON.stringify(payload)
         });
 
-        const alertBox = document.getElementById("submitAlert");
-        alertBox.textContent = payload.id
-          ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
-          : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`;
-        alertBox.className = "alert success";
+        showSubmitAlert(
+          payload.id
+            ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
+            : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`,
+          true
+        );
         resetFormMode();
 
-        setTimeout(refreshPortalData, 1500);
+        setTimeout(() => refreshPortalData(), 1200);
       } catch (err) {
-        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่");
+        showSubmitAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่", false);
       } finally {
         btn.disabled = false;
-        btn.textContent = "ยืนยันส่งใบเสนอราคา";
+        btn.textContent = document.getElementById("editingQuoteId").value
+          ? "บันทึกการแก้ไขราคา"
+          : "ยืนยันส่งใบเสนอราคา";
       }
     });
 
@@ -472,9 +571,12 @@
           <td>${escapeHtml(q.remark)}</td>
           <td>${renderFileLink(q.fileUrl)}</td>
           <td>${escapeHtml(q.submittedAt)}</td>
-          <td><button type="button" class="edit-btn" onclick="startEditQuote('${escapeHtml(q.id)}')">แก้ไข</button></td>
+          <td><button type="button" class="edit-btn" data-quote-id="${escapeHtml(q.id)}">แก้ไข</button></td>
         </tr>
       `).join("");
+      tbody.querySelectorAll("[data-quote-id]").forEach(button => {
+        button.addEventListener("click", () => startEditQuote(button.dataset.quoteId));
+      });
     }
 
     function renderBuyerTable() {
@@ -499,7 +601,10 @@
         }
       }
 
-      quotes.sort((a, b) => String(a.project).localeCompare(String(b.project)) || Number(a.price) - Number(b.price));
+      quotes = [...quotes].sort((a, b) =>
+        String(a.project).localeCompare(String(b.project), "th") ||
+        Number(a.price) - Number(b.price)
+      );
 
       tbody.innerHTML = quotes.map(q => {
         const p = Number(q.price);
