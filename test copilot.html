@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>เสนอราคาตาม Project</title>
   <style>
     :root {
@@ -157,6 +160,23 @@
     #adminProjectsPage .card, #adminAccountsPage .card { margin-bottom: 20px; }
     #adminNav { background: #fff; }
     [data-admin-page] { min-width: 170px; }
+    input[type="file"].project-excel-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .file-picker-btn {
+      display: inline-block;
+      margin-top: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
     .hidden { display: none !important; }
     @media (max-width: 720px) {
       header { padding: 14px 18px; }
@@ -305,7 +325,9 @@
           </div>
           <div style="flex: 1; min-width: 220px;">
             <label for="newProjectExcel">ไฟล์ Excel ของ Project</label>
-            <input id="newProjectExcel" type="file" accept=".xlsx,.xls,.csv" />
+            <input id="newProjectExcel" class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" />
+            <label class="file-picker-btn primary" for="newProjectExcel">เลือกรูปไฟล์ Excel</label>
+            <span id="newProjectExcelName" class="note" style="display: block; margin-top: 6px;">ยังไม่ได้เลือกไฟล์</span>
           </div>
           <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
         </form>
@@ -944,6 +966,11 @@
       }
     }
 
+    document.getElementById("newProjectExcel").addEventListener("change", function () {
+      document.getElementById("newProjectExcelName").textContent =
+        this.files[0] ? this.files[0].name : "ยังไม่ได้เลือกไฟล์";
+    });
+
     document.getElementById("projectForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const input = document.getElementById("newProjectName");
@@ -1057,7 +1084,8 @@
           <td>${Number(project.quoteCount) || 0}</td>
           <td>
             ${renderFileLink(project.excelFileUrl)}
-            <input type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
+            <input class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" id="project-excel-${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
+            <label class="file-picker-btn secondary" for="project-excel-${escapeHtml(project.name)}">เลือกไฟล์ใหม่</label>
           </td>
           <td>
             <input type="url" maxlength="500" data-project-onedrive="${escapeHtml(project.name)}" value="${escapeHtml(project.oneDriveUrl || "")}" placeholder="https://onedrive.live.com/..." />
@@ -1073,6 +1101,13 @@
           </td>
         </tr>
       `).join("");
+
+      tbody.querySelectorAll("[data-project-excel]").forEach(input => {
+        input.addEventListener("change", function () {
+          const label = input.closest("td").querySelector("label.file-picker-btn");
+          if (label) label.textContent = this.files[0] ? this.files[0].name : "เลือกไฟล์ใหม่";
+        });
+      });
 
       tbody.querySelectorAll("[data-project-action]").forEach(button => {
         button.addEventListener("click", () => {
