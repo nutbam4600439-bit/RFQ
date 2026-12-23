@@ -6,100 +6,174 @@
   <title>เสนอราคาตาม Project</title>
   <style>
     :root {
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --bg: #f8fafc;
+      --primary: #173b5e;
+      --primary-hover: #102d49;
+      --accent: #28678a;
+      --danger: #b42318;
+      --danger-hover: #912018;
+      --bg: #f3f6f9;
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --win-bg: #dcfce7;
-      --win-text: #166534;
+      --text: #1c2b39;
+      --muted: #657789;
+      --border: #d7e0e8;
+      --win-bg: #e9f4ef;
+      --win-text: #256246;
+      --shadow: 0 8px 24px rgba(27, 49, 68, 0.07);
+      --radius: 14px;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+      line-height: 1.6;
+    }
+    :focus-visible { outline: 3px solid rgba(40, 103, 138, 0.28); outline-offset: 2px; }
     header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
+      background: linear-gradient(110deg, #163754, #245779);
+      color: #fff;
+      padding: 17px max(24px, calc((100% - 1280px) / 2));
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
+      box-shadow: 0 3px 14px rgba(16, 40, 60, 0.18);
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
+    header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: 0.01em; }
     .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
-    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .user-bar span { color: rgba(255, 255, 255, 0.92); }
+    main { max-width: 1280px; margin: 30px auto 56px; padding: 0 22px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    .card .card { box-shadow: none; }
+    h2 { margin-bottom: 16px; color: var(--primary); font-size: 1.08rem; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    label { display: block; color: #34495c; font-size: 0.88rem; font-weight: 650; margin-bottom: 7px; }
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
+      min-height: 44px;
+      padding: 10px 13px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
+      border-radius: 9px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.94rem;
+      background: #fff;
+      transition: border-color 150ms, box-shadow 150ms, background 150ms;
     }
+    textarea { min-height: auto; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(40, 103, 138, 0.13);
+      outline: none;
+    }
+    input:disabled, select:disabled, textarea:disabled { background: #eef2f5; color: var(--muted); }
+    button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background-color 140ms, box-shadow 140ms, transform 140ms;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
     button.primary {
       background: var(--primary);
       color: #fff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(23, 59, 94, 0.16);
     }
     button.primary:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.58; cursor: not-allowed; transform: none; }
     button.secondary {
-      background: #e2e8f0;
-      color: #0f172a;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
+      background: #edf2f6;
+      color: #2d4559;
+      border: 1px solid #dce5ec;
     }
+    button.secondary:hover:not(:disabled) { background: #e1eaf0; }
     button.edit-btn {
-      background: #f59e0b;
-      color: #fff;
-      border: none;
+      background: #f2e8d5;
+      color: #79551d;
+      border: 1px solid #e8d7b8;
       padding: 6px 12px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
       font-size: 0.82rem;
     }
+    button.delete-btn {
+      background: #fbe9e8;
+      color: var(--danger);
+      border: 1px solid #f1cecb;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+    button.delete-btn:hover:not(:disabled) { background: #f6d8d5; }
     .alert {
-      padding: 12px 14px;
-      border-radius: 8px;
+      padding: 12px 15px;
+      border: 1px solid #f0c9c5;
+      border-radius: 9px;
       margin-top: 12px;
       font-size: 0.9rem;
       display: none;
     }
-    .alert.success { display: block; background: var(--win-bg); color: var(--win-text); }
-    .note { font-size: 0.85rem; color: var(--muted); }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 0.9rem; }
-    th { background: #f1f5f9; }
-    tr.best-price td { background: var(--win-bg); font-weight: 600; }
+    .alert.success { display: block; background: var(--win-bg); border-color: #cee3d7; color: var(--win-text); }
+    .note { color: var(--muted); font-size: 0.86rem; }
+    table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; margin-top: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 12px 13px; text-align: left; font-size: 0.9rem; vertical-align: middle; }
+    th {
+      background: #edf2f6;
+      color: #344c60;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    thead th:first-child { border-top-left-radius: 8px; }
+    thead th:last-child { border-top-right-radius: 8px; }
+    tbody tr:hover:not(.best-price) td { background: #f8fafc; }
+    tr.best-price td { background: var(--win-bg); color: #244b39; }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
-      background: var(--win-bg);
+      font-size: 0.74rem;
+      background: #d6ebdf;
       color: var(--win-text);
       font-weight: 700;
+      white-space: nowrap;
     }
-    .hidden { display: none; }
+    #loginCard { border-top: 4px solid var(--accent); }
+    #loginCard h2 { margin-top: 0; }
+    #adminProjectsPage .card, #adminAccountsPage .card { margin-bottom: 20px; }
+    #adminNav { background: #fff; }
+    [data-admin-page] { min-width: 170px; }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) {
+      header { padding: 14px 18px; }
+      header h1 { font-size: 1rem; }
+      main { margin: 18px auto 36px; padding: 0 12px; }
+      .card { padding: 17px; margin-bottom: 16px; }
+      .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+      .user-bar { width: 100%; justify-content: space-between; }
+      [data-admin-page] { flex: 1; min-width: 140px; }
+      th, td { padding: 10px; }
+    }
+    @media (max-width: 420px) {
+      header { padding-inline: 14px; }
+      .card { padding: 14px; }
+      button { padding: 9px 12px; }
+      [data-admin-page] { min-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -116,12 +190,14 @@
     <section id="loginCard" class="card" style="max-width: 440px; margin: 32px auto;">
       <h2 style="margin-top: 0;">เข้าสู่ระบบ</h2>
       <p class="note">กรอกรหัสผ่าน/PIN ของ Supplier หรือ Buyer เพื่อเข้าใช้งาน</p>
+      <form id="loginForm">
       <label for="loginPin">รหัสผ่าน / PIN</label>
-      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" />
+      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" autocomplete="current-password" />
       <div style="margin-top: 14px;">
-        <button class="primary" style="width: 100%;" onclick="login()">เข้าสู่ระบบ</button>
+        <button id="loginButton" type="submit" class="primary" style="width: 100%;">เข้าสู่ระบบ</button>
       </div>
-      <p id="loginError" class="note" style="color: #dc2626; margin-top: 10px;"></p>
+      <p id="loginError" class="note" role="status" aria-live="polite" style="color: #dc2626; margin-top: 10px;"></p>
+      </form>
     </section>
 
     <!-- มุมมองของ Supplier -->
@@ -133,12 +209,13 @@
           <div class="grid-2">
             <div>
               <label for="projectSelect">เลือก Project</label>
-              <select id="projectSelect" required></select>
+              <select id="projectSelect" required onchange="renderProjectResources()"></select>
             </div>
             <div>
               <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
               <input type="text" id="supplierNameDisplay" readonly />
             </div>
+            <div id="projectResources" class="note" style="grid-column: 1 / -1;"></div>
             <div>
               <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
               <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
@@ -187,10 +264,125 @@
           </table>
         </div>
       </section>
+      <section class="card">
+        <h2 style="margin-top: 0;">เปลี่ยนรหัส Supplier</h2>
+        <p class="note">ตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร</p>
+        <form id="supplierOwnPinForm" class="grid-2">
+          <div>
+            <label for="supplierOwnNewPin">รหัสใหม่</label>
+            <input id="supplierOwnNewPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <label for="supplierOwnConfirmPin">ยืนยันรหัสใหม่</label>
+            <input id="supplierOwnConfirmPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <button type="submit" class="primary">เปลี่ยนรหัส</button>
+          </div>
+        </form>
+        <p id="supplierPinAlert" class="alert" role="status" aria-live="polite"></p>
+      </section>
     </div>
 
     <!-- มุมมองของ Buyer / Admin -->
     <section id="buyerPortal" class="card hidden">
+      <nav id="adminNav" class="card" aria-label="เมนู Admin" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
+        <button type="button" class="primary" data-admin-page="projects" aria-pressed="true">Project และราคา</button>
+        <button type="button" class="secondary" data-admin-page="accounts" aria-pressed="false">ตั้งรหัสและจัดการ Supplier</button>
+      </nav>
+      <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
+      <div id="adminProjectsPage">
+      <section class="card" style="margin: 0 0 20px; box-shadow: none;">
+        <h2 style="margin-top: 0;">จัดการ Project</h2>
+        <form id="projectForm" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectName">ชื่อ Project ใหม่</label>
+            <input id="newProjectName" type="text" maxlength="120" required placeholder="Name Prject or Name Machine" />
+          </div>
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectOneDrive">Link OneDrive</label>
+            <input id="newProjectOneDrive" type="url" maxlength="500" placeholder="https://onedrive.live.com/..." />
+          </div>
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectExcel">ไฟล์ Excel ของ Project</label>
+            <input id="newProjectExcel" type="file" accept=".xlsx,.xls,.csv" />
+          </div>
+          <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
+        </form>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>สถานะ</th>
+                <th>ใบเสนอราคา</th>
+                <th>ไฟล์ Excel</th>
+                <th>Link OneDrive</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="adminProjectsBody"></tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+      <div id="adminAccountsPage" class="hidden">
+      <section class="card">
+        <h2 style="margin-top: 0;">จัดการ Supplier</h2>
+        <p class="note">การปิดบัญชีจะกันไม่ให้เข้าสู่ระบบ แต่เก็บประวัติใบเสนอราคาไว้</p>
+        <form id="supplierForm" class="grid-2">
+          <div>
+            <label for="newSupplierCode">รหัส Supplier</label>
+            <input id="newSupplierCode" type="text" maxlength="40" required placeholder="เช่น SUP-TGT19" />
+          </div>
+          <div>
+            <label for="newSupplierName">ชื่อบริษัท / Supplier</label>
+            <input id="newSupplierName" type="text" maxlength="120" required />
+          </div>
+          <div>
+            <label for="newSupplierPin">รหัส PIN เริ่มต้น</label>
+            <input id="newSupplierPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div style="align-self: end;">
+            <button id="addSupplierBtn" type="submit" class="primary">เพิ่ม Supplier</button>
+          </div>
+        </form>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัส Supplier</th>
+                <th>ชื่อบริษัท</th>
+                <th>สถานะ</th>
+                <th>ใบเสนอราคา</th>
+                <th>ตั้ง/รีเซ็ตรหัส</th>
+                <th>จัดการบัญชี</th>
+              </tr>
+            </thead>
+            <tbody id="adminSuppliersBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card">
+        <h2 style="margin-top: 0;">เปลี่ยนรหัส Admin</h2>
+        <p class="note">ตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร</p>
+        <form id="adminOwnPinForm" class="grid-2">
+          <div>
+            <label for="adminOwnNewPin">รหัสใหม่</label>
+            <input id="adminOwnNewPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <label for="adminOwnConfirmPin">ยืนยันรหัสใหม่</label>
+            <input id="adminOwnConfirmPin" type="password" minlength="8" maxlength="64" autocomplete="new-password" required />
+          </div>
+          <div>
+            <button type="submit" class="primary">เปลี่ยนรหัส Admin</button>
+          </div>
+        </form>
+        <p id="adminPinAlert" class="alert" role="status" aria-live="polite"></p>
+      </section>
+      </div>
+      <div id="adminPricePage">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
         <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
@@ -215,10 +407,12 @@
               <th>ไฟล์แนบ</th>
               <th>ประวัติราคาเดิม</th>
               <th>เวลาที่ส่ง</th>
+              <th>จัดการ</th>
             </tr>
           </thead>
           <tbody id="buyerBody"></tbody>
         </table>
+      </div>
       </div>
     </section>
   </main>
@@ -226,7 +420,17 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx6mXMk6o5L_pEDoYqE4MOQfpH4onS93MyCtJwh9tdMeUek4KDqQT8AOwgw68rl5ef1/exec";
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
-    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+    let session = {
+      pin: "",
+      role: "",
+      userName: "",
+      supplierCode: "",
+      projects: [],
+      quotes: [],
+      managedProjects: [],
+      managedSuppliers: [],
+      projectDetails: []
+    };
 
     function populateProjectDropdowns(projects) {
       const list = Array.isArray(projects) ? projects : [];
@@ -254,19 +458,47 @@
       if (currentBuyerVal && (currentBuyerVal === "ALL" || list.includes(currentBuyerVal))) {
         buyerSelect.value = currentBuyerVal;
       }
+      renderProjectResources();
+    }
+
+    function renderProjectResources() {
+      const box = document.getElementById("projectResources");
+      if (!box) return;
+      const projectName = document.getElementById("projectSelect").value;
+      const detail = (session.projectDetails || []).find(item => item.name === projectName);
+      if (!detail) {
+        box.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      if (detail.excelFileUrl) {
+        parts.push(renderFileLink(detail.excelFileUrl).replace(">เปิดไฟล์<", ">ดาวน์โหลดไฟล์ Excel<"));
+      }
+      if (detail.oneDriveUrl) {
+        const safeUrl = getSafeHttpUrl(detail.oneDriveUrl);
+        if (safeUrl) {
+          parts.push(`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดโฟลเดอร์/ไฟล์ OneDrive</a>`);
+        }
+      }
+      box.innerHTML = parts.length ? `<strong>เอกสาร Project:</strong> ${parts.join(" · ")}` : "";
     }
 
     async function login() {
       const pin = document.getElementById("loginPin").value.trim();
       const errEl = document.getElementById("loginError");
+      const loginButton = document.getElementById("loginButton");
       if (!pin) {
         errEl.textContent = "กรุณากรอกรหัสผ่าน/PIN";
+        document.getElementById("loginPin").focus();
         return;
       }
       errEl.textContent = "กำลังตรวจสอบสิทธิ์...";
+      loginButton.disabled = true;
+      loginButton.textContent = "กำลังเข้าสู่ระบบ...";
 
       try {
         const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+        if (!res.ok) throw new Error("Login request failed");
         const data = await res.json();
         if (data.error) {
           errEl.textContent = "รหัสผ่านหรือ PIN ไม่ถูกต้อง";
@@ -279,7 +511,10 @@
           userName: data.userName || data.supplierName || "",
           supplierCode: data.supplierCode || "",
           projects: data.projects || [],
-          quotes: data.quotes || []
+          quotes: data.quotes || [],
+          managedProjects: data.managedProjects || [],
+          managedSuppliers: data.managedSuppliers || [],
+          projectDetails: data.projectDetails || []
         };
 
         populateProjectDropdowns(session.projects);
@@ -293,21 +528,59 @@
         if (session.role === "admin") {
           document.getElementById("supplierPortal").classList.add("hidden");
           document.getElementById("buyerPortal").classList.remove("hidden");
+          showAdminPage("projects");
+          renderProjectManager();
+          renderSupplierManager();
           renderBuyerTable();
         } else {
           document.getElementById("buyerPortal").classList.add("hidden");
           document.getElementById("supplierPortal").classList.remove("hidden");
           document.getElementById("supplierNameDisplay").value = session.userName;
-          resetFormMode();
+          resetFormMode(true);
           renderSupplierTable();
         }
       } catch (err) {
         errEl.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "เข้าสู่ระบบ";
       }
     }
 
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      login();
+    });
+
+    function showAdminPage(page) {
+      const showingProjects = page === "projects";
+      document.getElementById("adminProjectsPage").classList.toggle("hidden", !showingProjects);
+      document.getElementById("adminPricePage").classList.toggle("hidden", !showingProjects);
+      document.getElementById("adminAccountsPage").classList.toggle("hidden", showingProjects);
+      document.querySelectorAll("[data-admin-page]").forEach(button => {
+        const selected = button.dataset.adminPage === page;
+        button.classList.toggle("primary", selected);
+        button.classList.toggle("secondary", !selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    document.querySelectorAll("[data-admin-page]").forEach(button => {
+      button.addEventListener("click", () => showAdminPage(button.dataset.adminPage));
+    });
+
     function logout() {
-      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+      session = {
+        pin: "",
+        role: "",
+        userName: "",
+        supplierCode: "",
+        projects: [],
+        quotes: [],
+        managedProjects: [],
+        managedSuppliers: [],
+        projectDetails: []
+      };
       document.getElementById("loginPin").value = "";
       document.getElementById("userBar").classList.add("hidden");
       document.getElementById("supplierPortal").classList.add("hidden");
@@ -316,15 +589,45 @@
     }
 
     async function refreshPortalData() {
-      if (!session.pin) return;
-      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`);
-      const data = await res.json();
-      if (!data.error) {
-        session.projects = data.projects || [];
-        session.quotes = data.quotes || [];
-        populateProjectDropdowns(session.projects);
-        if (session.role === "admin") renderBuyerTable();
-        else renderSupplierTable();
+      if (!session.pin) return false;
+      const refreshButtons = document.querySelectorAll('button[onclick="refreshPortalData()"]');
+      refreshButtons.forEach(button => {
+        button.disabled = true;
+        button.dataset.originalText = button.textContent;
+        button.textContent = "กำลังรีเฟรช...";
+      });
+      try {
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Refresh request failed");
+        const data = await res.json();
+        if (!data.error) {
+          session.projects = data.projects || [];
+          session.quotes = data.quotes || [];
+          session.managedProjects = data.managedProjects || [];
+          session.managedSuppliers = data.managedSuppliers || [];
+          session.projectDetails = data.projectDetails || [];
+          populateProjectDropdowns(session.projects);
+          if (session.role === "admin") {
+            renderProjectManager();
+            renderSupplierManager();
+            renderBuyerTable();
+          } else {
+            renderSupplierTable();
+          }
+          return true;
+        }
+        return false;
+      } catch (err) {
+        if (session.role === "admin") {
+          document.getElementById("buyerBody").innerHTML =
+            `<tr><td colspan="9" class="note" style="text-align:center;color:#dc2626;">โหลดข้อมูลไม่สำเร็จ กรุณาลองรีเฟรชอีกครั้ง</td></tr>`;
+        }
+        return false;
+      } finally {
+        refreshButtons.forEach(button => {
+          button.disabled = false;
+          button.textContent = button.dataset.originalText || "รีเฟรช";
+        });
       }
     }
 
@@ -343,6 +646,7 @@
 
       document.getElementById("editingQuoteId").value = target.id;
       supplierSelect.value = target.project;
+      renderProjectResources();
       document.getElementById("priceInput").value = target.price;
       document.getElementById("deliveryDays").value = target.days;
       document.getElementById("remarkInput").value = target.remark === "-" ? "" : target.remark;
@@ -350,7 +654,10 @@
 
       const fileNote = document.getElementById("existingFileNote");
       if (target.fileUrl && target.fileUrl !== "-") {
-        fileNote.innerHTML = `มีไฟล์แนบเดิมอยู่แล้ว (<a href="${escapeHtml(target.fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดดูไฟล์เดิม</a>) — หากไม่เลือกไฟล์ใหม่ ระบบจะคงไฟล์เดิมไว้`;
+        const safeUrl = getSafeHttpUrl(target.fileUrl);
+        fileNote.innerHTML = safeUrl
+          ? `มีไฟล์แนบเดิมอยู่แล้ว (<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดดูไฟล์เดิม</a>) — หากไม่เลือกไฟล์ใหม่ ระบบจะคงไฟล์เดิมไว้`
+          : "ไฟล์แนบเดิมอยู่ในรูปแบบลิงก์ที่ไม่รองรับ";
       } else {
         fileNote.textContent = "";
       }
@@ -361,7 +668,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function resetFormMode() {
+    function resetFormMode(preserveAlert = false) {
       document.getElementById("editingQuoteId").value = "";
       document.getElementById("priceInput").value = "";
       document.getElementById("deliveryDays").value = "";
@@ -371,6 +678,13 @@
       document.getElementById("formHeading").textContent = "ส่งใบเสนอราคาใหม่";
       document.getElementById("submitQuoteBtn").textContent = "ยืนยันส่งใบเสนอราคา";
       document.getElementById("cancelEditBtn").classList.add("hidden");
+      renderProjectResources();
+      if (!preserveAlert) {
+        const alertBox = document.getElementById("submitAlert");
+        alertBox.textContent = "";
+        alertBox.style.display = "none";
+        alertBox.className = "alert";
+      }
     }
 
     function readFileAsBase64(file) {
@@ -390,18 +704,55 @@
       });
     }
 
+    function getSafeHttpUrl(url) {
+      try {
+        const parsed = new URL(String(url), window.location.href);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch (err) {
+        return "";
+      }
+    }
+
     function renderFileLink(fileUrl) {
-      if (fileUrl && String(fileUrl).trim() !== "" && String(fileUrl).trim() !== "-") {
-        return `<a href="${escapeHtml(fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>`;
+      const safeUrl = getSafeHttpUrl(fileUrl);
+      if (safeUrl) {
+        return `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>`;
       }
       return `<span class="note">-</span>`;
+    }
+
+    function showSubmitAlert(message, success = true) {
+      const alertBox = document.getElementById("submitAlert");
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
     }
 
     document.getElementById("quoteForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const projectVal = document.getElementById("projectSelect").value;
       if (!projectVal) {
-        alert("กรุณาเลือก Project");
+        showSubmitAlert("กรุณาเลือก Project", false);
+        return;
+      }
+
+      const price = parseFloat(document.getElementById("priceInput").value);
+      const days = parseInt(document.getElementById("deliveryDays").value, 10);
+      if (!Number.isFinite(price) || price <= 0) {
+        showSubmitAlert("กรุณากรอกราคาที่เสนอมากกว่า 0", false);
+        document.getElementById("priceInput").focus();
+        return;
+      }
+      if (!Number.isInteger(days) || days < 1) {
+        showSubmitAlert("กรุณากรระยะเวลาส่งมอบอย่างน้อย 1 วัน", false);
+        document.getElementById("deliveryDays").focus();
         return;
       }
 
@@ -410,7 +761,12 @@
       if (fileInput && fileInput.files && fileInput.files[0]) {
         const selectedFile = fileInput.files[0];
         if (selectedFile.size > MAX_FILE_BYTES) {
-          alert("ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ใหม่");
+          showSubmitAlert("ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ใหม่", false);
+          return;
+        }
+        const allowedExtensions = /\.(pdf|xlsx|xls|csv|doc|docx|png|jpe?g)$/i;
+        if (!allowedExtensions.test(selectedFile.name)) {
+          showSubmitAlert("ชนิดไฟล์ไม่รองรับ กรุณาเลือก PDF, Excel, Word หรือรูปภาพ", false);
           return;
         }
         filePayload = await readFileAsBase64(selectedFile);
@@ -426,8 +782,8 @@
         project: projectVal,
         supplier: session.userName,
         supplierCode: session.supplierCode,
-        price: parseFloat(document.getElementById("priceInput").value),
-        days: parseInt(document.getElementById("deliveryDays").value, 10),
+        price,
+        days,
         remark: document.getElementById("remarkInput").value.trim() || "-",
         file: filePayload
       };
@@ -440,21 +796,506 @@
           body: JSON.stringify(payload)
         });
 
-        const alertBox = document.getElementById("submitAlert");
-        alertBox.textContent = payload.id
-          ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
-          : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`;
-        alertBox.className = "alert success";
+        showSubmitAlert(
+          payload.id
+            ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
+            : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`,
+          true
+        );
         resetFormMode();
 
-        setTimeout(refreshPortalData, 1500);
+        setTimeout(() => refreshPortalData(), 1200);
       } catch (err) {
-        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่");
+        showSubmitAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่", false);
       } finally {
         btn.disabled = false;
-        btn.textContent = "ยืนยันส่งใบเสนอราคา";
+        btn.textContent = document.getElementById("editingQuoteId").value
+          ? "บันทึกการแก้ไขราคา"
+          : "ยืนยันส่งใบเสนอราคา";
       }
     });
+
+    function showAdminAlert(message, success = false) {
+      const alertBox = document.getElementById("adminAlert");
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
+    }
+
+    function showPinAlert(elementId, message, success = false) {
+      const alertBox = document.getElementById(elementId);
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
+    }
+
+    function isValidNewPin(pin) {
+      return /^[A-Za-z0-9][A-Za-z0-9!@#$%^&*()_.-]{7,63}$/.test(pin);
+    }
+
+    async function changeOwnPin(e, role) {
+      e.preventDefault();
+      const isAdmin = role === "admin";
+      const prefix = isAdmin ? "adminOwn" : "supplierOwn";
+      const alertId = isAdmin ? "adminPinAlert" : "supplierPinAlert";
+      const form = e.currentTarget;
+      const newPin = document.getElementById(`${prefix}NewPin`).value.trim();
+      const confirmPin = document.getElementById(`${prefix}ConfirmPin`).value.trim();
+      const button = form.querySelector('button[type="submit"]');
+
+      if (!isValidNewPin(newPin)) {
+        showPinAlert(alertId, "รหัสต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showPinAlert(alertId, "รหัสใหม่และการยืนยันไม่ตรงกัน");
+        return;
+      }
+      if (newPin === session.pin) {
+        showPinAlert(alertId, "รหัสใหม่ต้องไม่ซ้ำกับรหัสปัจจุบัน");
+        return;
+      }
+
+      const oldPin = session.pin;
+      button.disabled = true;
+      button.textContent = "กำลังเปลี่ยนรหัส...";
+      showPinAlert(alertId, "กำลังเปลี่ยนรหัส...");
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "changeOwnPin", pin: oldPin, newPin })
+        });
+
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(newPin)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("PIN verification failed");
+        const data = await res.json();
+        if (data.error || data.role !== session.role ||
+            (session.role === "supplier" && data.supplierCode !== session.supplierCode)) {
+          throw new Error("PIN change could not be verified");
+        }
+
+        session.pin = newPin;
+        session.projects = data.projects || [];
+        session.quotes = data.quotes || [];
+        session.managedProjects = data.managedProjects || [];
+        session.managedSuppliers = data.managedSuppliers || [];
+        session.projectDetails = data.projectDetails || [];
+        populateProjectDropdowns(session.projects);
+        if (session.role === "admin") {
+          renderProjectManager();
+          renderSupplierManager();
+          renderBuyerTable();
+        } else {
+          renderSupplierTable();
+        }
+        form.reset();
+        showPinAlert(alertId, "เปลี่ยนรหัสเรียบร้อยแล้ว", true);
+      } catch (err) {
+        showPinAlert(alertId, "ยืนยันการเปลี่ยนรหัสไม่ได้ หากเปลี่ยนสำเร็จแล้ว ให้เข้าสู่ระบบใหม่ด้วยรหัสใหม่");
+      } finally {
+        button.disabled = false;
+        button.textContent = isAdmin ? "เปลี่ยนรหัส Admin" : "เปลี่ยนรหัส";
+      }
+    }
+
+    document.getElementById("adminOwnPinForm").addEventListener("submit", e => changeOwnPin(e, "admin"));
+    document.getElementById("supplierOwnPinForm").addEventListener("submit", e => changeOwnPin(e, "supplier"));
+
+    async function sendAdminAction(payload, button, successMessage, verifyChange) {
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "กำลังบันทึก...";
+      showAdminAlert("กำลังบันทึกข้อมูล...");
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ ...payload, pin: session.pin })
+        });
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        const refreshed = await refreshPortalData();
+        if (refreshed && verifyChange()) {
+          showAdminAlert(successMessage, true);
+        } else {
+          showAdminAlert("ยังยืนยันการเปลี่ยนแปลงไม่ได้ กรุณารีเฟรชข้อมูลและตรวจสอบอีกครั้ง", false);
+        }
+      } catch (err) {
+        showAdminAlert("บันทึกไม่สำเร็จ กรุณาลองใหม่", false);
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+
+    document.getElementById("projectForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const input = document.getElementById("newProjectName");
+      const oneDriveInput = document.getElementById("newProjectOneDrive");
+      const excelInput = document.getElementById("newProjectExcel");
+      const project = input.value.trim();
+      const oneDriveUrl = oneDriveInput.value.trim();
+      if (!project) {
+        showAdminAlert("กรุณากรอกชื่อ Project");
+        input.focus();
+        return;
+      }
+      if (session.projects.some(name => name.toLocaleLowerCase() === project.toLocaleLowerCase())) {
+        showAdminAlert("มี Project ชื่อนี้อยู่แล้ว");
+        input.focus();
+        return;
+      }
+
+      let filePayload = null;
+      if (excelInput.files[0]) {
+        const file = excelInput.files[0];
+        if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+          showAdminAlert("ไฟล์ Project ต้องเป็น Excel หรือ CSV (.xlsx, .xls, .csv)");
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showAdminAlert("ไฟล์ Excel ต้องไม่เกิน 5 MB");
+          return;
+        }
+        filePayload = await readFileAsBase64(file);
+      }
+      if (oneDriveUrl && !getSafeHttpUrl(oneDriveUrl)) {
+        showAdminAlert("Link OneDrive ต้องเริ่มต้นด้วย http:// หรือ https://");
+        return;
+      }
+
+      const button = document.getElementById("addProjectBtn");
+      await sendAdminAction(
+        { action: "addProject", project, file: filePayload, oneDriveUrl },
+        button,
+        `เพิ่ม Project "${project}" เรียบร้อยแล้ว`,
+        () => session.projects.includes(project)
+      );
+      if (session.projects.includes(project)) {
+        input.value = "";
+        oneDriveInput.value = "";
+        excelInput.value = "";
+      }
+    });
+
+    document.getElementById("supplierForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const supplierCode = document.getElementById("newSupplierCode").value.trim();
+      const supplierName = document.getElementById("newSupplierName").value.trim();
+      const newPin = document.getElementById("newSupplierPin").value.trim();
+      if (!/^[A-Za-z0-9_-]{2,40}$/.test(supplierCode)) {
+        showAdminAlert("รหัส Supplier ต้องยาว 2–40 ตัว และใช้ได้เฉพาะตัวอักษร ตัวเลข _ หรือ -");
+        return;
+      }
+      if (!isValidNewPin(newPin)) {
+        showAdminAlert("PIN ต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        return;
+      }
+      if (session.managedSuppliers.some(item => item.supplierCode.toLocaleLowerCase() === supplierCode.toLocaleLowerCase())) {
+        showAdminAlert("รหัส Supplier นี้มีอยู่แล้ว");
+        return;
+      }
+
+      const button = document.getElementById("addSupplierBtn");
+      await sendAdminAction(
+        { action: "addSupplier", supplierCode, supplierName, newPin },
+        button,
+        `เพิ่ม Supplier "${supplierCode}" เรียบร้อยแล้ว`,
+        () => session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active)
+      );
+      if (session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active)) {
+        document.getElementById("supplierForm").reset();
+      }
+    });
+
+    async function deleteQuote(quoteId) {
+      const quote = session.quotes.find(item => String(item.id) === String(quoteId));
+      if (!quote) return;
+      const confirmed = window.confirm(
+        `ยืนยันลบใบเสนอราคาของ ${quote.supplier} ใน Project "${quote.project}" หรือไม่?${quote.fileUrl && quote.fileUrl !== "-" ? "\nไฟล์แนบจะถูกย้ายไปถังขยะใน Google Drive" : ""}`
+      );
+      if (!confirmed) return;
+
+      const button = document.querySelector(`[data-delete-quote-id="${CSS.escape(String(quoteId))}"]`);
+      if (!button) return;
+      await sendAdminAction(
+        { action: "deleteQuote", id: quoteId },
+        button,
+        "ลบใบเสนอราคาเรียบร้อยแล้ว",
+        () => !session.quotes.some(item => String(item.id) === String(quoteId))
+      );
+    }
+
+    function renderProjectManager() {
+      const tbody = document.getElementById("adminProjectsBody");
+      const projects = session.managedProjects || [];
+      if (projects.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มี Project</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = projects.map(project => `
+        <tr>
+          <td>${escapeHtml(project.name)}</td>
+          <td>${project.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
+          <td>${Number(project.quoteCount) || 0}</td>
+          <td>
+            ${renderFileLink(project.excelFileUrl)}
+            <input type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
+          </td>
+          <td>
+            <input type="url" maxlength="500" data-project-onedrive="${escapeHtml(project.name)}" value="${escapeHtml(project.oneDriveUrl || "")}" placeholder="https://onedrive.live.com/..." />
+          </td>
+          <td style="white-space: nowrap;">
+            <button type="button" class="secondary" data-project-action="update-details" data-project-name="${escapeHtml(project.name)}">บันทึกไฟล์/Link</button>
+            <button type="button" class="secondary" data-project-action="${project.active ? "close" : "reopen"}" data-project-name="${escapeHtml(project.name)}">
+              ${project.active ? "ปิด Project" : "เปิด Project"}
+            </button>
+            <button type="button" class="delete-btn" data-project-action="delete" data-project-name="${escapeHtml(project.name)}" ${project.quoteCount > 0 ? "disabled title=\"มีใบเสนอราคาอยู่ ลบถาวรไม่ได้\"" : ""}>
+              ลบถาวร
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-project-action]").forEach(button => {
+        button.addEventListener("click", () => {
+          const projectName = button.dataset.projectName;
+          if (button.dataset.projectAction === "update-details") {
+            updateProjectDetails(projectName, button);
+          } else if (button.dataset.projectAction === "delete") {
+            deleteProject(projectName, button);
+          } else {
+            setProjectActive(projectName, button.dataset.projectAction === "reopen", button);
+          }
+        });
+      });
+    }
+
+    async function updateProjectDetails(projectName, button) {
+      const row = button.closest("tr");
+      const excelInput = row.querySelector(`[data-project-excel="${CSS.escape(projectName)}"]`);
+      const oneDriveInput = row.querySelector(`[data-project-onedrive="${CSS.escape(projectName)}"]`);
+      const oneDriveUrl = oneDriveInput.value.trim();
+      const oldProject = session.managedProjects.find(item => item.name === projectName);
+      const oldExcelUrl = oldProject ? oldProject.excelFileUrl : "";
+      if (oneDriveUrl && !getSafeHttpUrl(oneDriveUrl)) {
+        showAdminAlert("Link OneDrive ต้องเริ่มต้นด้วย http:// หรือ https://");
+        oneDriveInput.focus();
+        return;
+      }
+
+      let filePayload = null;
+      if (excelInput.files[0]) {
+        const file = excelInput.files[0];
+        if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+          showAdminAlert("ไฟล์ Project ต้องเป็น Excel หรือ CSV (.xlsx, .xls, .csv)");
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showAdminAlert("ไฟล์ Excel ต้องไม่เกิน 5 MB");
+          return;
+        }
+        filePayload = await readFileAsBase64(file);
+      }
+
+      await sendAdminAction(
+        { action: "updateProjectDetails", project: projectName, file: filePayload, oneDriveUrl },
+        button,
+        `บันทึกไฟล์และ Link ของ Project "${projectName}" เรียบร้อยแล้ว`,
+        () => {
+          const updated = session.managedProjects.find(item => item.name === projectName);
+          if (!updated) return false;
+          if ((updated.oneDriveUrl || "") !== oneDriveUrl) return false;
+          if (filePayload && (!updated.excelFileUrl || updated.excelFileUrl === oldExcelUrl)) return false;
+          return true;
+        }
+      );
+    }
+
+    async function setProjectActive(project, active, button) {
+      if (active && !window.confirm(`ยืนยันเปิด Project "${project}" ให้ Supplier เสนอราคาได้อีกครั้งหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "setProjectActive", project, active },
+        button,
+        active ? `เปิด Project "${project}" แล้ว` : `ปิด Project "${project}" แล้ว`,
+        () => session.managedProjects.some(item => item.name === project && item.active === active)
+      );
+    }
+
+    async function deleteProject(project, button) {
+      const item = session.managedProjects.find(entry => entry.name === project);
+      if (!item || item.quoteCount > 0) {
+        showAdminAlert("Project ที่มีใบเสนอราคาอยู่จะลบถาวรไม่ได้ ให้ปิด Project แทน");
+        return;
+      }
+      if (!window.confirm(`ยืนยันลบ Project "${project}" ถาวรหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "deleteProject", project },
+        button,
+        `ลบ Project "${project}" เรียบร้อยแล้ว`,
+        () => !session.managedProjects.some(entry => entry.name === project)
+      );
+    }
+
+    function renderSupplierManager() {
+      const tbody = document.getElementById("adminSuppliersBody");
+      const suppliers = session.managedSuppliers || [];
+      if (suppliers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = suppliers.map(supplier => `
+        <tr>
+          <td>${escapeHtml(supplier.supplierCode)}</td>
+          <td>
+            <input type="text" maxlength="120" data-supplier-name="${escapeHtml(supplier.supplierCode)}" value="${escapeHtml(supplier.supplierName)}" aria-label="ชื่อ Supplier ${escapeHtml(supplier.supplierCode)}" />
+            <button type="button" class="secondary" data-supplier-action="set-name" data-supplier-code="${escapeHtml(supplier.supplierCode)}">บันทึกชื่อ</button>
+          </td>
+          <td>${supplier.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
+          <td>${Number(supplier.quoteCount) || 0}</td>
+          <td>
+            <input type="password" minlength="8" maxlength="64" autocomplete="new-password" data-new-supplier-pin="${escapeHtml(supplier.supplierCode)}" aria-label="รหัสใหม่ของ ${escapeHtml(supplier.supplierName)}" />
+            <button type="button" class="secondary" data-supplier-action="set-pin" data-supplier-code="${escapeHtml(supplier.supplierCode)}">ตั้งรหัส</button>
+          </td>
+          <td>
+            <button type="button" class="secondary" data-supplier-action="${supplier.active ? "deactivate" : "reactivate"}" data-supplier-code="${escapeHtml(supplier.supplierCode)}">
+              ${supplier.active ? "ปิดบัญชี" : "เปิดบัญชี"}
+            </button>
+            <button type="button" class="delete-btn" data-supplier-action="delete" data-supplier-code="${escapeHtml(supplier.supplierCode)}" ${supplier.quoteCount > 0 ? "disabled title=\"มีประวัติใบเสนอราคา ลบถาวรไม่ได้\"" : ""}>
+              ลบถาวร
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("[data-supplier-action]").forEach(button => {
+        button.addEventListener("click", () => {
+          const code = button.dataset.supplierCode;
+          if (button.dataset.supplierAction === "set-name") {
+            setSupplierName(code, button);
+          } else if (button.dataset.supplierAction === "set-pin") {
+            setSupplierPin(code, button);
+          } else if (button.dataset.supplierAction === "delete") {
+            deleteSupplier(code, button);
+          } else {
+            setSupplierActive(code, button.dataset.supplierAction === "reactivate", button);
+          }
+        });
+      });
+    }
+
+    async function setSupplierName(supplierCode, button) {
+      const row = button.closest("tr");
+      const input = row.querySelector(`[data-supplier-name="${CSS.escape(supplierCode)}"]`);
+      const supplierName = input.value.trim();
+      if (!supplierName) {
+        showAdminAlert("กรุณากรอกชื่อ Supplier");
+        input.focus();
+        return;
+      }
+      if (supplierName.length > 120) {
+        showAdminAlert("ชื่อ Supplier ต้องไม่เกิน 120 ตัวอักษร");
+        input.focus();
+        return;
+      }
+      await sendAdminAction(
+        { action: "setSupplierName", supplierCode, supplierName },
+        button,
+        `เปลี่ยนชื่อ Supplier "${supplierCode}" เป็น "${supplierName}" เรียบร้อยแล้ว`,
+        () => session.managedSuppliers.some(item =>
+          item.supplierCode === supplierCode && item.supplierName === supplierName
+        )
+      );
+    }
+
+    async function deleteSupplier(supplierCode, button) {
+      const supplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+      if (!supplier || supplier.quoteCount > 0) {
+        showAdminAlert("Supplier ที่มีประวัติใบเสนอราคาจะลบถาวรไม่ได้ ให้ปิดบัญชีแทน");
+        return;
+      }
+      if (!window.confirm(`ยืนยันลบ Supplier "${supplierCode}" ถาวรหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "deleteSupplier", supplierCode },
+        button,
+        `ลบ Supplier "${supplierCode}" เรียบร้อยแล้ว`,
+        () => !session.managedSuppliers.some(item => item.supplierCode === supplierCode)
+      );
+    }
+
+    async function setSupplierActive(supplierCode, active, button) {
+      if (!window.confirm(
+        active
+          ? `ยืนยันเปิดบัญชี Supplier "${supplierCode}" อีกครั้งหรือไม่?`
+          : `ยืนยันปิดบัญชี Supplier "${supplierCode}"? ประวัติใบเสนอราคาจะยังคงอยู่`
+      )) return;
+      await sendAdminAction(
+        { action: "setSupplierActive", supplierCode, active },
+        button,
+        active ? `เปิดบัญชี "${supplierCode}" แล้ว` : `ปิดบัญชี "${supplierCode}" แล้ว`,
+        () => session.managedSuppliers.some(item => item.supplierCode === supplierCode && item.active === active)
+      );
+    }
+
+    async function setSupplierPin(supplierCode, button) {
+      const row = button.closest("tr");
+      const input = row.querySelector(`[data-new-supplier-pin="${CSS.escape(supplierCode)}"]`);
+      const currentSupplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+      const newPin = input.value.trim();
+      if (!currentSupplier) {
+        showAdminAlert("ไม่พบ Supplier นี้ในระบบ");
+        return;
+      }
+      if (!isValidNewPin(newPin)) {
+        showAdminAlert("PIN ต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
+        input.focus();
+        return;
+      }
+
+      const oldPinUpdatedAt = currentSupplier.pinUpdatedAt;
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "กำลังตั้งรหัส...";
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "setSupplierPin", supplierCode, newPin, pin: session.pin })
+        });
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        const refreshed = await refreshPortalData();
+        const updatedSupplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+        if (!refreshed || !updatedSupplier || updatedSupplier.pinUpdatedAt === oldPinUpdatedAt) {
+          throw new Error("Supplier PIN change could not be verified");
+        }
+        input.value = "";
+        showAdminAlert(`ตั้งรหัส Supplier "${supplierCode}" เรียบร้อยแล้ว`, true);
+      } catch (err) {
+        showAdminAlert("ยืนยันการตั้งรหัสไม่ได้ ตรวจสอบ PIN ใหม่หรือการ Deploy แล้วลองอีกครั้ง");
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
 
     function renderSupplierTable() {
       const tbody = document.getElementById("myQuotesBody");
@@ -472,9 +1313,12 @@
           <td>${escapeHtml(q.remark)}</td>
           <td>${renderFileLink(q.fileUrl)}</td>
           <td>${escapeHtml(q.submittedAt)}</td>
-          <td><button type="button" class="edit-btn" onclick="startEditQuote('${escapeHtml(q.id)}')">แก้ไข</button></td>
+          <td><button type="button" class="edit-btn" data-quote-id="${escapeHtml(q.id)}">แก้ไข</button></td>
         </tr>
       `).join("");
+      tbody.querySelectorAll("[data-quote-id]").forEach(button => {
+        button.addEventListener("click", () => startEditQuote(button.dataset.quoteId));
+      });
     }
 
     function renderBuyerTable() {
@@ -487,7 +1331,7 @@
       }
 
       if (quotes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
         return;
       }
 
@@ -499,7 +1343,10 @@
         }
       }
 
-      quotes.sort((a, b) => String(a.project).localeCompare(String(b.project)) || Number(a.price) - Number(b.price));
+      quotes = [...quotes].sort((a, b) =>
+        String(a.project).localeCompare(String(b.project), "th") ||
+        Number(a.price) - Number(b.price)
+      );
 
       tbody.innerHTML = quotes.map(q => {
         const p = Number(q.price);
@@ -514,9 +1361,13 @@
             <td>${renderFileLink(q.fileUrl)}</td>
             <td class="note">${escapeHtml(q.priceHistory || "-")}</td>
             <td>${escapeHtml(q.submittedAt)}</td>
+            <td><button type="button" class="delete-btn" data-delete-quote-id="${escapeHtml(q.id)}">ลบ</button></td>
           </tr>
         `;
       }).join("");
+      tbody.querySelectorAll("[data-delete-quote-id]").forEach(button => {
+        button.addEventListener("click", () => deleteQuote(button.dataset.deleteQuoteId));
+      });
     }
 
     function escapeHtml(str) {
