@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เสนอราคาตาม Project</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --win-bg: #dcfce7;
+      --win-text: #166534;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.edit-btn {
+      background: #f59e0b;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert.success { display: block; background: var(--win-bg); color: var(--win-text); }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 0.9rem; }
+    th { background: #f1f5f9; }
+    tr.best-price td { background: var(--win-bg); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--win-bg);
+      color: var(--win-text);
+      font-weight: 700;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ระบบรับใบเสนอราคาตาม Project</h1>
+    <div id="userBar" class="user-bar hidden">
+      <span id="currentUserLabel"></span>
+      <button class="secondary" onclick="logout()">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- หน้า Login รวมสำหรับ Supplier และ Buyer -->
+    <section id="loginCard" class="card" style="max-width: 440px; margin: 32px auto;">
+      <h2 style="margin-top: 0;">เข้าสู่ระบบ</h2>
+      <p class="note">กรอกรหัสผ่าน/PIN ของ Supplier หรือ Buyer เพื่อเข้าใช้งาน</p>
+      <label for="loginPin">รหัสผ่าน / PIN</label>
+      <input type="password" id="loginPin" placeholder="กรอกรหัสผ่านของคุณ" />
+      <div style="margin-top: 14px;">
+        <button class="primary" style="width: 100%;" onclick="login()">เข้าสู่ระบบ</button>
+      </div>
+      <p id="loginError" class="note" style="color: #dc2626; margin-top: 10px;"></p>
+    </section>
+
+    <!-- มุมมองของ Supplier -->
+    <div id="supplierPortal" class="hidden">
+      <section class="card">
+        <h2 id="formHeading" style="margin-top: 0;">ส่งใบเสนอราคาใหม่</h2>
+        <form id="quoteForm">
+          <input type="hidden" id="editingQuoteId" value="" />
+          <div class="grid-2">
+            <div>
+              <label for="projectSelect">เลือก Project</label>
+              <select id="projectSelect" required></select>
+            </div>
+            <div>
+              <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
+              <input type="text" id="supplierNameDisplay" readonly />
+            </div>
+            <div>
+              <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
+              <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
+            </div>
+            <div>
+              <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
+              <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
+            </div>
+          </div>
+          <div style="margin-top: 14px;">
+            <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
+            <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
+          </div>
+          <div style="margin-top: 14px;">
+            <label for="quoteFile">แนบไฟล์ใบเสนอราคา (PDF, Excel, รูปภาพ - ไม่เกิน 5 MB)</label>
+            <input type="file" id="quoteFile" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" />
+            <p id="existingFileNote" class="note" style="margin-top: 6px;"></p>
+          </div>
+          <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" id="submitQuoteBtn" class="primary">ยืนยันส่งใบเสนอราคา</button>
+            <button type="button" id="cancelEditBtn" class="secondary hidden" onclick="resetFormMode()">ยกเลิกการแก้ไข</button>
+          </div>
+          <div id="submitAlert" class="alert success"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="margin: 0;">งานที่คุณเคยเสนอราคาแล้ว (กดแก้ไขได้ทุกงาน)</h2>
+          <button class="secondary" onclick="refreshPortalData()">รีเฟรชข้อมูล</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>ราคาเสนอ (บาท)</th>
+                <th>ระยะเวลา (วัน)</th>
+                <th>เงื่อนไข / หมายเหตุ</th>
+                <th>ไฟล์แนบ</th>
+                <th>อัปเดตล่าสุด</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="myQuotesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- มุมมองของ Buyer / Admin -->
+    <section id="buyerPortal" class="card hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+        <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
+        <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+          <div style="min-width: 260px;">
+            <label for="filterProject">กรองตาม Project</label>
+            <select id="filterProject" onchange="renderBuyerTable()">
+              <option value="ALL">ทุก Project</option>
+            </select>
+          </div>
+          <button class="secondary" onclick="refreshPortalData()">รีเฟรช</button>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Supplier</th>
+              <th>ราคาเสนอ (บาท)</th>
+              <th>ระยะเวลา (วัน)</th>
+              <th>เงื่อนไข / หมายเหตุ</th>
+              <th>ไฟล์แนบ</th>
+              <th>ประวัติราคาเดิม</th>
+              <th>เวลาที่ส่ง</th>
+            </tr>
+          </thead>
+          <tbody id="buyerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbx6mXMk6o5L_pEDoYqE4MOQfpH4onS93MyCtJwh9tdMeUek4KDqQT8AOwgw68rl5ef1/exec";
+    const MAX_FILE_BYTES = 5 * 1024 * 1024;
+    let session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+
+    function populateProjectDropdowns(projects) {
+      const list = Array.isArray(projects) ? projects : [];
+      const supplierSelect = document.getElementById("projectSelect");
+      const buyerSelect = document.getElementById("filterProject");
+
+      const currentSupplierVal = supplierSelect.value;
+      const currentBuyerVal = buyerSelect.value;
+
+      if (list.length > 0) {
+        supplierSelect.innerHTML = list
+          .map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+          .join("");
+        if (currentSupplierVal && list.includes(currentSupplierVal)) {
+          supplierSelect.value = currentSupplierVal;
+        }
+      } else {
+        supplierSelect.innerHTML = `<option value="">-- ยังไม่มี Project ที่เปิดใช้งาน --</option>`;
+      }
+
+      buyerSelect.innerHTML =
+        `<option value="ALL">ทุก Project</option>` +
+        list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+
+      if (currentBuyerVal && (currentBuyerVal === "ALL" || list.includes(currentBuyerVal))) {
+        buyerSelect.value = currentBuyerVal;
+      }
+    }
+
+    async function login() {
+      const pin = document.getElementById("loginPin").value.trim();
+      const errEl = document.getElementById("loginError");
+      if (!pin) {
+        errEl.textContent = "กรุณากรอกรหัสผ่าน/PIN";
+        return;
+      }
+      errEl.textContent = "กำลังตรวจสอบสิทธิ์...";
+
+      try {
+        const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (data.error) {
+          errEl.textContent = "รหัสผ่านหรือ PIN ไม่ถูกต้อง";
+          return;
+        }
+
+        session = {
+          pin,
+          role: data.role,
+          userName: data.userName || data.supplierName || "",
+          supplierCode: data.supplierCode || "",
+          projects: data.projects || [],
+          quotes: data.quotes || []
+        };
+
+        populateProjectDropdowns(session.projects);
+
+        errEl.textContent = "";
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("userBar").classList.remove("hidden");
+        document.getElementById("currentUserLabel").textContent =
+          `ผู้ใช้งาน: ${session.userName} (${session.role === "admin" ? "Buyer/Admin" : "Supplier"})`;
+
+        if (session.role === "admin") {
+          document.getElementById("supplierPortal").classList.add("hidden");
+          document.getElementById("buyerPortal").classList.remove("hidden");
+          renderBuyerTable();
+        } else {
+          document.getElementById("buyerPortal").classList.add("hidden");
+          document.getElementById("supplierPortal").classList.remove("hidden");
+          document.getElementById("supplierNameDisplay").value = session.userName;
+          resetFormMode();
+          renderSupplierTable();
+        }
+      } catch (err) {
+        errEl.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
+      }
+    }
+
+    function logout() {
+      session = { pin: "", role: "", userName: "", supplierCode: "", projects: [], quotes: [] };
+      document.getElementById("loginPin").value = "";
+      document.getElementById("userBar").classList.add("hidden");
+      document.getElementById("supplierPortal").classList.add("hidden");
+      document.getElementById("buyerPortal").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    }
+
+    async function refreshPortalData() {
+      if (!session.pin) return;
+      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(session.pin)}`);
+      const data = await res.json();
+      if (!data.error) {
+        session.projects = data.projects || [];
+        session.quotes = data.quotes || [];
+        populateProjectDropdowns(session.projects);
+        if (session.role === "admin") renderBuyerTable();
+        else renderSupplierTable();
+      }
+    }
+
+    function startEditQuote(quoteId) {
+      const target = session.quotes.find(q => String(q.id) === String(quoteId));
+      if (!target) return;
+
+      const supplierSelect = document.getElementById("projectSelect");
+      const hasOption = Array.from(supplierSelect.options).some(opt => opt.value === target.project);
+      if (!hasOption && target.project) {
+        const extraOpt = document.createElement("option");
+        extraOpt.value = target.project;
+        extraOpt.textContent = `${target.project} (รายการเดิม)`;
+        supplierSelect.appendChild(extraOpt);
+      }
+
+      document.getElementById("editingQuoteId").value = target.id;
+      supplierSelect.value = target.project;
+      document.getElementById("priceInput").value = target.price;
+      document.getElementById("deliveryDays").value = target.days;
+      document.getElementById("remarkInput").value = target.remark === "-" ? "" : target.remark;
+      document.getElementById("quoteFile").value = "";
+
+      const fileNote = document.getElementById("existingFileNote");
+      if (target.fileUrl && target.fileUrl !== "-") {
+        fileNote.innerHTML = `มีไฟล์แนบเดิมอยู่แล้ว (<a href="${escapeHtml(target.fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดดูไฟล์เดิม</a>) — หากไม่เลือกไฟล์ใหม่ ระบบจะคงไฟล์เดิมไว้`;
+      } else {
+        fileNote.textContent = "";
+      }
+
+      document.getElementById("formHeading").textContent = `แก้ไขใบเสนอราคา: ${target.project}`;
+      document.getElementById("submitQuoteBtn").textContent = "บันทึกการแก้ไขราคา";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetFormMode() {
+      document.getElementById("editingQuoteId").value = "";
+      document.getElementById("priceInput").value = "";
+      document.getElementById("deliveryDays").value = "";
+      document.getElementById("remarkInput").value = "";
+      document.getElementById("quoteFile").value = "";
+      document.getElementById("existingFileNote").textContent = "";
+      document.getElementById("formHeading").textContent = "ส่งใบเสนอราคาใหม่";
+      document.getElementById("submitQuoteBtn").textContent = "ยืนยันส่งใบเสนอราคา";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const base64 = result.includes(",") ? result.split(",")[1] : result;
+          resolve({
+            name: file.name,
+            mimeType: file.type || "application/octet-stream",
+            base64
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderFileLink(fileUrl) {
+      if (fileUrl && String(fileUrl).trim() !== "" && String(fileUrl).trim() !== "-") {
+        return `<a href="${escapeHtml(fileUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>`;
+      }
+      return `<span class="note">-</span>`;
+    }
+
+    document.getElementById("quoteForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const projectVal = document.getElementById("projectSelect").value;
+      if (!projectVal) {
+        alert("กรุณาเลือก Project");
+        return;
+      }
+
+      const fileInput = document.getElementById("quoteFile");
+      let filePayload = null;
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const selectedFile = fileInput.files[0];
+        if (selectedFile.size > MAX_FILE_BYTES) {
+          alert("ขนาดไฟล์เกิน 5 MB กรุณาเลือกไฟล์ใหม่");
+          return;
+        }
+        filePayload = await readFileAsBase64(selectedFile);
+      }
+
+      const btn = document.getElementById("submitQuoteBtn");
+      btn.disabled = true;
+      btn.textContent = "กำลังบันทึก...";
+
+      const payload = {
+        pin: session.pin,
+        id: document.getElementById("editingQuoteId").value,
+        project: projectVal,
+        supplier: session.userName,
+        supplierCode: session.supplierCode,
+        price: parseFloat(document.getElementById("priceInput").value),
+        days: parseInt(document.getElementById("deliveryDays").value, 10),
+        remark: document.getElementById("remarkInput").value.trim() || "-",
+        file: filePayload
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(payload)
+        });
+
+        const alertBox = document.getElementById("submitAlert");
+        alertBox.textContent = payload.id
+          ? `อัปเดตใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`
+          : `ส่งใบเสนอราคาสำหรับ "${payload.project}" เรียบร้อยแล้ว`;
+        alertBox.className = "alert success";
+        resetFormMode();
+
+        setTimeout(refreshPortalData, 1500);
+      } catch (err) {
+        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ยืนยันส่งใบเสนอราคา";
+      }
+    });
+
+    function renderSupplierTable() {
+      const tbody = document.getElementById("myQuotesBody");
+      const list = session.quotes || [];
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="note" style="text-align:center;">คุณยังไม่เคยส่งใบเสนอราคาในระบบนี้</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(q => `
+        <tr>
+          <td>${escapeHtml(q.project)}</td>
+          <td>${Number(q.price).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+          <td>${escapeHtml(q.days)}</td>
+          <td>${escapeHtml(q.remark)}</td>
+          <td>${renderFileLink(q.fileUrl)}</td>
+          <td>${escapeHtml(q.submittedAt)}</td>
+          <td><button type="button" class="edit-btn" onclick="startEditQuote('${escapeHtml(q.id)}')">แก้ไข</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderBuyerTable() {
+      const selectedProject = document.getElementById("filterProject").value;
+      const tbody = document.getElementById("buyerBody");
+      let quotes = session.quotes || [];
+
+      if (selectedProject !== "ALL") {
+        quotes = quotes.filter(q => q.project === selectedProject);
+      }
+
+      if (quotes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
+        return;
+      }
+
+      const minPriceByProject = {};
+      for (const q of quotes) {
+        const p = Number(q.price);
+        if (!(q.project in minPriceByProject) || p < minPriceByProject[q.project]) {
+          minPriceByProject[q.project] = p;
+        }
+      }
+
+      quotes.sort((a, b) => String(a.project).localeCompare(String(b.project)) || Number(a.price) - Number(b.price));
+
+      tbody.innerHTML = quotes.map(q => {
+        const p = Number(q.price);
+        const isLowest = p === minPriceByProject[q.project];
+        return `
+          <tr class="${isLowest ? "best-price" : ""}">
+            <td>${escapeHtml(q.project)}</td>
+            <td>${escapeHtml(q.supplier)}</td>
+            <td>${p.toLocaleString("th-TH", { minimumFractionDigits: 2 })} ${isLowest ? '<span class="badge">ต่ำสุด</span>' : ""}</td>
+            <td>${escapeHtml(q.days)}</td>
+            <td>${escapeHtml(q.remark)}</td>
+            <td>${renderFileLink(q.fileUrl)}</td>
+            <td class="note">${escapeHtml(q.priceHistory || "-")}</td>
+            <td>${escapeHtml(q.submittedAt)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
