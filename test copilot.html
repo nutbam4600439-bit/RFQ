@@ -88,6 +88,16 @@
       cursor: pointer;
       font-size: 0.82rem;
     }
+    button.delete-btn {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
     .alert {
       padding: 12px 14px;
       border-radius: 8px;
@@ -204,6 +214,17 @@
 
     <!-- มุมมองของ Buyer / Admin -->
     <section id="buyerPortal" class="card hidden">
+      <section class="card" style="margin: 0 0 20px; box-shadow: none;">
+        <h2 style="margin-top: 0;">จัดการ Project</h2>
+        <form id="projectForm" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectName">ชื่อ Project ใหม่</label>
+            <input id="newProjectName" type="text" maxlength="120" required placeholder="เช่น M/C 7" />
+          </div>
+          <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
+        </form>
+        <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
+      </section>
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
         <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
@@ -228,6 +249,7 @@
               <th>ไฟล์แนบ</th>
               <th>ประวัติราคาเดิม</th>
               <th>เวลาที่ส่ง</th>
+              <th>จัดการ</th>
             </tr>
           </thead>
           <tbody id="buyerBody"></tbody>
@@ -342,7 +364,7 @@
     }
 
     async function refreshPortalData() {
-      if (!session.pin) return;
+      if (!session.pin) return false;
       const refreshButtons = document.querySelectorAll('button[onclick="refreshPortalData()"]');
       refreshButtons.forEach(button => {
         button.disabled = true;
@@ -359,12 +381,15 @@
           populateProjectDropdowns(session.projects);
           if (session.role === "admin") renderBuyerTable();
           else renderSupplierTable();
+          return true;
         }
+        return false;
       } catch (err) {
         if (session.role === "admin") {
           document.getElementById("buyerBody").innerHTML =
-            `<tr><td colspan="8" class="note" style="text-align:center;color:#dc2626;">โหลดข้อมูลไม่สำเร็จ กรุณาลองรีเฟรชอีกครั้ง</td></tr>`;
+            `<tr><td colspan="9" class="note" style="text-align:center;color:#dc2626;">โหลดข้อมูลไม่สำเร็จ กรุณาลองรีเฟรชอีกครั้ง</td></tr>`;
         }
+        return false;
       } finally {
         refreshButtons.forEach(button => {
           button.disabled = false;
@@ -555,6 +580,90 @@
       }
     });
 
+    function showAdminAlert(message, success = false) {
+      const alertBox = document.getElementById("adminAlert");
+      alertBox.textContent = message;
+      alertBox.className = success ? "alert success" : "alert";
+      if (!success) {
+        alertBox.style.display = "block";
+        alertBox.style.background = "#fee2e2";
+        alertBox.style.color = "#991b1b";
+      } else {
+        alertBox.style.removeProperty("background");
+        alertBox.style.removeProperty("color");
+      }
+    }
+
+    async function sendAdminAction(payload, button, successMessage, verifyChange) {
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "กำลังบันทึก...";
+      showAdminAlert("กำลังบันทึกข้อมูล...");
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ ...payload, pin: session.pin })
+        });
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        const refreshed = await refreshPortalData();
+        if (refreshed && verifyChange()) {
+          showAdminAlert(successMessage, true);
+        } else {
+          showAdminAlert("ยังยืนยันการเปลี่ยนแปลงไม่ได้ กรุณารีเฟรชข้อมูลและตรวจสอบอีกครั้ง", false);
+        }
+      } catch (err) {
+        showAdminAlert("บันทึกไม่สำเร็จ กรุณาลองใหม่", false);
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+
+    document.getElementById("projectForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const input = document.getElementById("newProjectName");
+      const project = input.value.trim();
+      if (!project) {
+        showAdminAlert("กรุณากรอกชื่อ Project");
+        input.focus();
+        return;
+      }
+      if (session.projects.some(name => name.toLocaleLowerCase() === project.toLocaleLowerCase())) {
+        showAdminAlert("มี Project ชื่อนี้อยู่แล้ว");
+        input.focus();
+        return;
+      }
+
+      const button = document.getElementById("addProjectBtn");
+      await sendAdminAction(
+        { action: "addProject", project },
+        button,
+        `เพิ่ม Project "${project}" เรียบร้อยแล้ว`,
+        () => session.projects.includes(project)
+      );
+      if (session.projects.includes(project)) input.value = "";
+    });
+
+    async function deleteQuote(quoteId) {
+      const quote = session.quotes.find(item => String(item.id) === String(quoteId));
+      if (!quote) return;
+      const confirmed = window.confirm(
+        `ยืนยันลบใบเสนอราคาของ ${quote.supplier} ใน Project "${quote.project}" หรือไม่?`
+      );
+      if (!confirmed) return;
+
+      const button = document.querySelector(`[data-delete-quote-id="${CSS.escape(String(quoteId))}"]`);
+      if (!button) return;
+      await sendAdminAction(
+        { action: "deleteQuote", id: quoteId },
+        button,
+        "ลบใบเสนอราคาเรียบร้อยแล้ว",
+        () => !session.quotes.some(item => String(item.id) === String(quoteId))
+      );
+    }
+
     function renderSupplierTable() {
       const tbody = document.getElementById("myQuotesBody");
       const list = session.quotes || [];
@@ -589,7 +698,7 @@
       }
 
       if (quotes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="note" style="text-align:center;">ยังไม่มีใบเสนอราคาใน Project ที่เลือก</td></tr>`;
         return;
       }
 
@@ -619,9 +728,13 @@
             <td>${renderFileLink(q.fileUrl)}</td>
             <td class="note">${escapeHtml(q.priceHistory || "-")}</td>
             <td>${escapeHtml(q.submittedAt)}</td>
+            <td><button type="button" class="delete-btn" data-delete-quote-id="${escapeHtml(q.id)}">ลบ</button></td>
           </tr>
         `;
       }).join("");
+      tbody.querySelectorAll("[data-delete-quote-id]").forEach(button => {
+        button.addEventListener("click", () => deleteQuote(button.dataset.deleteQuoteId));
+      });
     }
 
     function escapeHtml(str) {
