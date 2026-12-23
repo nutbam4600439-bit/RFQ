@@ -209,12 +209,13 @@
           <div class="grid-2">
             <div>
               <label for="projectSelect">เลือก Project</label>
-              <select id="projectSelect" required></select>
+              <select id="projectSelect" required onchange="renderProjectResources()"></select>
             </div>
             <div>
               <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
               <input type="text" id="supplierNameDisplay" readonly />
             </div>
+            <div id="projectResources" class="note" style="grid-column: 1 / -1;"></div>
             <div>
               <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
               <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
@@ -298,6 +299,14 @@
             <label for="newProjectName">ชื่อ Project ใหม่</label>
             <input id="newProjectName" type="text" maxlength="120" required placeholder="Name Prject or Name Machine" />
           </div>
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectOneDrive">Link OneDrive</label>
+            <input id="newProjectOneDrive" type="url" maxlength="500" placeholder="https://onedrive.live.com/..." />
+          </div>
+          <div style="flex: 1; min-width: 220px;">
+            <label for="newProjectExcel">ไฟล์ Excel ของ Project</label>
+            <input id="newProjectExcel" type="file" accept=".xlsx,.xls,.csv" />
+          </div>
           <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
         </form>
         <div style="overflow-x: auto;">
@@ -307,6 +316,8 @@
                 <th>Project</th>
                 <th>สถานะ</th>
                 <th>ใบเสนอราคา</th>
+                <th>ไฟล์ Excel</th>
+                <th>Link OneDrive</th>
                 <th>จัดการ</th>
               </tr>
             </thead>
@@ -417,7 +428,8 @@
       projects: [],
       quotes: [],
       managedProjects: [],
-      managedSuppliers: []
+      managedSuppliers: [],
+      projectDetails: []
     };
 
     function populateProjectDropdowns(projects) {
@@ -446,6 +458,29 @@
       if (currentBuyerVal && (currentBuyerVal === "ALL" || list.includes(currentBuyerVal))) {
         buyerSelect.value = currentBuyerVal;
       }
+      renderProjectResources();
+    }
+
+    function renderProjectResources() {
+      const box = document.getElementById("projectResources");
+      if (!box) return;
+      const projectName = document.getElementById("projectSelect").value;
+      const detail = (session.projectDetails || []).find(item => item.name === projectName);
+      if (!detail) {
+        box.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      if (detail.excelFileUrl) {
+        parts.push(renderFileLink(detail.excelFileUrl).replace(">เปิดไฟล์<", ">ดาวน์โหลดไฟล์ Excel<"));
+      }
+      if (detail.oneDriveUrl) {
+        const safeUrl = getSafeHttpUrl(detail.oneDriveUrl);
+        if (safeUrl) {
+          parts.push(`<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดโฟลเดอร์/ไฟล์ OneDrive</a>`);
+        }
+      }
+      box.innerHTML = parts.length ? `<strong>เอกสาร Project:</strong> ${parts.join(" · ")}` : "";
     }
 
     async function login() {
@@ -478,7 +513,8 @@
           projects: data.projects || [],
           quotes: data.quotes || [],
           managedProjects: data.managedProjects || [],
-          managedSuppliers: data.managedSuppliers || []
+          managedSuppliers: data.managedSuppliers || [],
+          projectDetails: data.projectDetails || []
         };
 
         populateProjectDropdowns(session.projects);
@@ -542,7 +578,8 @@
         projects: [],
         quotes: [],
         managedProjects: [],
-        managedSuppliers: []
+        managedSuppliers: [],
+        projectDetails: []
       };
       document.getElementById("loginPin").value = "";
       document.getElementById("userBar").classList.add("hidden");
@@ -568,6 +605,7 @@
           session.quotes = data.quotes || [];
           session.managedProjects = data.managedProjects || [];
           session.managedSuppliers = data.managedSuppliers || [];
+          session.projectDetails = data.projectDetails || [];
           populateProjectDropdowns(session.projects);
           if (session.role === "admin") {
             renderProjectManager();
@@ -608,6 +646,7 @@
 
       document.getElementById("editingQuoteId").value = target.id;
       supplierSelect.value = target.project;
+      renderProjectResources();
       document.getElementById("priceInput").value = target.price;
       document.getElementById("deliveryDays").value = target.days;
       document.getElementById("remarkInput").value = target.remark === "-" ? "" : target.remark;
@@ -639,6 +678,7 @@
       document.getElementById("formHeading").textContent = "ส่งใบเสนอราคาใหม่";
       document.getElementById("submitQuoteBtn").textContent = "ยืนยันส่งใบเสนอราคา";
       document.getElementById("cancelEditBtn").classList.add("hidden");
+      renderProjectResources();
       if (!preserveAlert) {
         const alertBox = document.getElementById("submitAlert");
         alertBox.textContent = "";
@@ -855,6 +895,7 @@
         session.quotes = data.quotes || [];
         session.managedProjects = data.managedProjects || [];
         session.managedSuppliers = data.managedSuppliers || [];
+        session.projectDetails = data.projectDetails || [];
         populateProjectDropdowns(session.projects);
         if (session.role === "admin") {
           renderProjectManager();
@@ -906,7 +947,10 @@
     document.getElementById("projectForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const input = document.getElementById("newProjectName");
+      const oneDriveInput = document.getElementById("newProjectOneDrive");
+      const excelInput = document.getElementById("newProjectExcel");
       const project = input.value.trim();
+      const oneDriveUrl = oneDriveInput.value.trim();
       if (!project) {
         showAdminAlert("กรุณากรอกชื่อ Project");
         input.focus();
@@ -918,14 +962,36 @@
         return;
       }
 
+      let filePayload = null;
+      if (excelInput.files[0]) {
+        const file = excelInput.files[0];
+        if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+          showAdminAlert("ไฟล์ Project ต้องเป็น Excel หรือ CSV (.xlsx, .xls, .csv)");
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showAdminAlert("ไฟล์ Excel ต้องไม่เกิน 5 MB");
+          return;
+        }
+        filePayload = await readFileAsBase64(file);
+      }
+      if (oneDriveUrl && !getSafeHttpUrl(oneDriveUrl)) {
+        showAdminAlert("Link OneDrive ต้องเริ่มต้นด้วย http:// หรือ https://");
+        return;
+      }
+
       const button = document.getElementById("addProjectBtn");
       await sendAdminAction(
-        { action: "addProject", project },
+        { action: "addProject", project, file: filePayload, oneDriveUrl },
         button,
         `เพิ่ม Project "${project}" เรียบร้อยแล้ว`,
         () => session.projects.includes(project)
       );
-      if (session.projects.includes(project)) input.value = "";
+      if (session.projects.includes(project)) {
+        input.value = "";
+        oneDriveInput.value = "";
+        excelInput.value = "";
+      }
     });
 
     document.getElementById("supplierForm").addEventListener("submit", async function (e) {
@@ -980,7 +1046,7 @@
       const tbody = document.getElementById("adminProjectsBody");
       const projects = session.managedProjects || [];
       if (projects.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="note" style="text-align:center;">ยังไม่มี Project</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มี Project</td></tr>`;
         return;
       }
 
@@ -989,7 +1055,15 @@
           <td>${escapeHtml(project.name)}</td>
           <td>${project.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
           <td>${Number(project.quoteCount) || 0}</td>
+          <td>
+            ${renderFileLink(project.excelFileUrl)}
+            <input type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
+          </td>
+          <td>
+            <input type="url" maxlength="500" data-project-onedrive="${escapeHtml(project.name)}" value="${escapeHtml(project.oneDriveUrl || "")}" placeholder="https://onedrive.live.com/..." />
+          </td>
           <td style="white-space: nowrap;">
+            <button type="button" class="secondary" data-project-action="update-details" data-project-name="${escapeHtml(project.name)}">บันทึกไฟล์/Link</button>
             <button type="button" class="secondary" data-project-action="${project.active ? "close" : "reopen"}" data-project-name="${escapeHtml(project.name)}">
               ${project.active ? "ปิด Project" : "เปิด Project"}
             </button>
@@ -1003,13 +1077,56 @@
       tbody.querySelectorAll("[data-project-action]").forEach(button => {
         button.addEventListener("click", () => {
           const projectName = button.dataset.projectName;
-          if (button.dataset.projectAction === "delete") {
+          if (button.dataset.projectAction === "update-details") {
+            updateProjectDetails(projectName, button);
+          } else if (button.dataset.projectAction === "delete") {
             deleteProject(projectName, button);
           } else {
             setProjectActive(projectName, button.dataset.projectAction === "reopen", button);
           }
         });
       });
+    }
+
+    async function updateProjectDetails(projectName, button) {
+      const row = button.closest("tr");
+      const excelInput = row.querySelector(`[data-project-excel="${CSS.escape(projectName)}"]`);
+      const oneDriveInput = row.querySelector(`[data-project-onedrive="${CSS.escape(projectName)}"]`);
+      const oneDriveUrl = oneDriveInput.value.trim();
+      const oldProject = session.managedProjects.find(item => item.name === projectName);
+      const oldExcelUrl = oldProject ? oldProject.excelFileUrl : "";
+      if (oneDriveUrl && !getSafeHttpUrl(oneDriveUrl)) {
+        showAdminAlert("Link OneDrive ต้องเริ่มต้นด้วย http:// หรือ https://");
+        oneDriveInput.focus();
+        return;
+      }
+
+      let filePayload = null;
+      if (excelInput.files[0]) {
+        const file = excelInput.files[0];
+        if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+          showAdminAlert("ไฟล์ Project ต้องเป็น Excel หรือ CSV (.xlsx, .xls, .csv)");
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showAdminAlert("ไฟล์ Excel ต้องไม่เกิน 5 MB");
+          return;
+        }
+        filePayload = await readFileAsBase64(file);
+      }
+
+      await sendAdminAction(
+        { action: "updateProjectDetails", project: projectName, file: filePayload, oneDriveUrl },
+        button,
+        `บันทึกไฟล์และ Link ของ Project "${projectName}" เรียบร้อยแล้ว`,
+        () => {
+          const updated = session.managedProjects.find(item => item.name === projectName);
+          if (!updated) return false;
+          if ((updated.oneDriveUrl || "") !== oneDriveUrl) return false;
+          if (filePayload && (!updated.excelFileUrl || updated.excelFileUrl === oldExcelUrl)) return false;
+          return true;
+        }
+      );
     }
 
     async function setProjectActive(project, active, button) {
@@ -1048,7 +1165,10 @@
       tbody.innerHTML = suppliers.map(supplier => `
         <tr>
           <td>${escapeHtml(supplier.supplierCode)}</td>
-          <td>${escapeHtml(supplier.supplierName)}</td>
+          <td>
+            <input type="text" maxlength="120" data-supplier-name="${escapeHtml(supplier.supplierCode)}" value="${escapeHtml(supplier.supplierName)}" aria-label="ชื่อ Supplier ${escapeHtml(supplier.supplierCode)}" />
+            <button type="button" class="secondary" data-supplier-action="set-name" data-supplier-code="${escapeHtml(supplier.supplierCode)}">บันทึกชื่อ</button>
+          </td>
           <td>${supplier.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
           <td>${Number(supplier.quoteCount) || 0}</td>
           <td>
@@ -1069,7 +1189,9 @@
       tbody.querySelectorAll("[data-supplier-action]").forEach(button => {
         button.addEventListener("click", () => {
           const code = button.dataset.supplierCode;
-          if (button.dataset.supplierAction === "set-pin") {
+          if (button.dataset.supplierAction === "set-name") {
+            setSupplierName(code, button);
+          } else if (button.dataset.supplierAction === "set-pin") {
             setSupplierPin(code, button);
           } else if (button.dataset.supplierAction === "delete") {
             deleteSupplier(code, button);
@@ -1078,6 +1200,30 @@
           }
         });
       });
+    }
+
+    async function setSupplierName(supplierCode, button) {
+      const row = button.closest("tr");
+      const input = row.querySelector(`[data-supplier-name="${CSS.escape(supplierCode)}"]`);
+      const supplierName = input.value.trim();
+      if (!supplierName) {
+        showAdminAlert("กรุณากรอกชื่อ Supplier");
+        input.focus();
+        return;
+      }
+      if (supplierName.length > 120) {
+        showAdminAlert("ชื่อ Supplier ต้องไม่เกิน 120 ตัวอักษร");
+        input.focus();
+        return;
+      }
+      await sendAdminAction(
+        { action: "setSupplierName", supplierCode, supplierName },
+        button,
+        `เปลี่ยนชื่อ Supplier "${supplierCode}" เป็น "${supplierName}" เรียบร้อยแล้ว`,
+        () => session.managedSuppliers.some(item =>
+          item.supplierCode === supplierCode && item.supplierName === supplierName
+        )
+      );
     }
 
     async function deleteSupplier(supplierCode, button) {

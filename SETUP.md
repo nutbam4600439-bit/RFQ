@@ -8,7 +8,7 @@ The script expects these exact tabs and header rows:
 
 - `Quotes`: `ID`, `Project`, `Supplier`, `Price`, `Days`, `Remark`, `SubmittedAt`, `PriceHistory`, `SupplierCode`, `FileUrl`
 - `Users`: `SupplierCode`, `SupplierName`, `Passcode`, `Active`
-- `Projects`: `ProjectName`, `Active`
+- `Projects`: `ProjectName`, `Active`, plus `ExcelFileUrl` and `OneDriveUrl` (the app adds these two headers automatically when Project details are opened or saved)
 
 In the Google Sheet, open **Extensions → Apps Script**, replace the existing script with `Code.gs`, and set the script time zone to `Asia/Bangkok`.
 When a Supplier PIN is changed, the script adds a `PinUpdatedAt` column to `Users` to confirm that the reset succeeded; it stores only a timestamp, not the PIN.

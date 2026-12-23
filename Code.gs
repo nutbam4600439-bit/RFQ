@@ -19,8 +19,10 @@ const QUOTE_FIELDS = [
 
 const USER_FIELDS = ["SupplierCode", "SupplierName", "Passcode", "Active"];
 const PROJECT_FIELDS = ["ProjectName", "Active"];
+const PROJECT_DETAIL_FIELDS = ["ExcelFileUrl", "OneDriveUrl"];
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_FILE_EXTENSIONS = /\.(pdf|xlsx|xls|csv|doc|docx|png|jpe?g)$/i;
+const ALLOWED_PROJECT_EXCEL_EXTENSIONS = /\.(xlsx|xls|csv)$/i;
 
 function doGet(e) {
   try {
@@ -36,7 +38,8 @@ function doGet(e) {
       projects: listProjects_(),
       quotes,
       managedProjects: user.role === "admin" ? listManagedProjects_(quotes) : [],
-      managedSuppliers: user.role === "admin" ? listManagedSuppliers_(quotes) : []
+      managedSuppliers: user.role === "admin" ? listManagedSuppliers_(quotes) : [],
+      projectDetails: listProjectDetails_()
     });
   } catch (error) {
     console.error(error);
@@ -53,7 +56,7 @@ function doPost(e) {
     return withScriptLock_(() => {
       if (payload.action === "addProject") {
         requireAdmin_(user);
-        return json_({ ok: true, project: addProject_(payload.project) });
+        return json_({ ok: true, project: addProject_(payload.project, payload.file, payload.oneDriveUrl) });
       }
 
       if (payload.action === "addSupplier") {
@@ -64,6 +67,12 @@ function doPost(e) {
       if (payload.action === "setSupplierActive") {
         requireAdmin_(user);
         setSupplierActive_(payload.supplierCode, payload.active);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "setSupplierName") {
+        requireAdmin_(user);
+        setSupplierName_(payload.supplierCode, payload.supplierName);
         return json_({ ok: true });
       }
 
@@ -87,6 +96,12 @@ function doPost(e) {
       if (payload.action === "setProjectActive") {
         requireAdmin_(user);
         setProjectActive_(payload.project, payload.active);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "updateProjectDetails") {
+        requireAdmin_(user);
+        updateProjectDetails_(payload.project, payload.file, payload.oneDriveUrl);
         return json_({ ok: true });
       }
 
@@ -154,18 +169,35 @@ function listManagedProjects_(quotes) {
   quotes.forEach(quote => {
     quoteCounts[quote.project] = (quoteCounts[quote.project] || 0) + 1;
   });
+  const excelIndex = data.headers.indexOf("ExcelFileUrl");
+  const oneDriveIndex = data.headers.indexOf("OneDriveUrl");
   return data.rows
     .map(row => {
       const name = String(row[data.indexes.ProjectName] || "").trim();
       return {
         name,
         active: isActive_(row[data.indexes.Active]),
-        quoteCount: quoteCounts[name] || 0
+        quoteCount: quoteCounts[name] || 0,
+        excelFileUrl: excelIndex >= 0 ? String(row[excelIndex] || "").trim() : "",
+        oneDriveUrl: oneDriveIndex >= 0 ? String(row[oneDriveIndex] || "").trim() : ""
       };
     })
     .filter(project => project.name);
 }
 
+function listProjectDetails_() {
+  const data = readTable_(getSheet_(SHEETS.projects), PROJECT_FIELDS);
+  const excelIndex = data.headers.indexOf("ExcelFileUrl");
+  const oneDriveIndex = data.headers.indexOf("OneDriveUrl");
+  return data.rows
+    .filter(row => isActive_(row[data.indexes.Active]))
+    .map(row => ({
+      name: String(row[data.indexes.ProjectName] || "").trim(),
+      excelFileUrl: excelIndex >= 0 ? String(row[excelIndex] || "").trim() : "",
+      oneDriveUrl: oneDriveIndex >= 0 ? String(row[oneDriveIndex] || "").trim() : ""
+    }))
+    .filter(project => project.name);
+}
 function listManagedSuppliers_(quotes) {
   const data = readTable_(getSheet_(SHEETS.users), USER_FIELDS);
   const updatedAtIndex = data.headers.indexOf("PinUpdatedAt");
@@ -206,12 +238,71 @@ function listQuotes_(user) {
     }));
 }
 
-function addProject_(value) {
+function ensureProjectDetailHeaders_(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  const headers = lastColumn > 0
+    ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(value => String(value).trim())
+    : [];
+  PROJECT_DETAIL_FIELDS.forEach(field => {
+    if (!headers.includes(field)) {
+      const column = sheet.getLastColumn() + 1;
+      sheet.getRange(1, column).setValue(field);
+      headers.push(field);
+    }
+  });
+  return readTable_(sheet, PROJECT_FIELDS);
+}
+
+function validateProjectUrl_(value) {
+  const url = String(value || "").trim();
+  if (!url) return "";
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error("OneDrive link must start with http:// or https://");
+  }
+  return url;
+}
+
+function saveProjectExcelFile_(file) {
+  const name = String(file && file.name || "").trim();
+  if (!ALLOWED_PROJECT_EXCEL_EXTENSIONS.test(name)) {
+    throw new Error("Project Excel file must be .xlsx, .xls, or .csv");
+  }
+  return saveFile_(file);
+}
+
+function updateProjectDetailsAtRow_(sheet, data, rowNumber, file, oneDriveUrl) {
+  const safeOneDriveUrl = validateProjectUrl_(oneDriveUrl);
+  const excelIndex = data.headers.indexOf("ExcelFileUrl");
+  const oneDriveIndex = data.headers.indexOf("OneDriveUrl");
+  if (excelIndex >= 0 && file) {
+    const oldUrl = String(sheet.getRange(rowNumber, excelIndex + 1).getValue() || "").trim();
+    const newUrl = saveProjectExcelFile_(file);
+    sheet.getRange(rowNumber, excelIndex + 1).setValue(newUrl);
+    if (oldUrl) trashDriveAttachment_(oldUrl);
+  }
+  if (oneDriveIndex >= 0) {
+    sheet.getRange(rowNumber, oneDriveIndex + 1).setValue(safeOneDriveUrl);
+  }
+}
+
+function updateProjectDetails_(value, file, oneDriveUrl) {
+  const project = String(value || "").trim();
+  if (!project) throw new Error("Project name is required");
+  const sheet = getSheet_(SHEETS.projects);
+  const data = ensureProjectDetailHeaders_(sheet);
+  const row = data.rows.find(item =>
+    String(item[data.indexes.ProjectName] || "").trim() === project
+  );
+  if (!row) throw new Error("Project not found");
+  updateProjectDetailsAtRow_(sheet, data, row.__rowNumber, file, oneDriveUrl);
+}
+
+function addProject_(value, file, oneDriveUrl) {
   const project = String(value || "").trim();
   if (!project || project.length > 120) throw new Error("Project name must be 1–120 characters");
 
   const sheet = getSheet_(SHEETS.projects);
-  const data = readTable_(sheet, PROJECT_FIELDS);
+  const data = ensureProjectDetailHeaders_(sheet);
   const existing = data.rows.find(row =>
     String(row[data.indexes.ProjectName] || "").trim().toLocaleLowerCase() === project.toLocaleLowerCase()
   );
@@ -219,12 +310,17 @@ function addProject_(value) {
     if (isActive_(existing[data.indexes.Active])) throw new Error("Project already exists");
     const rowNumber = existing.__rowNumber;
     sheet.getRange(rowNumber, data.indexes.Active + 1).setValue(true);
+    updateProjectDetailsAtRow_(sheet, data, rowNumber, file, oneDriveUrl);
     return project;
   }
 
+  const excelFileUrl = file ? saveProjectExcelFile_(file) : "";
+  const safeOneDriveUrl = validateProjectUrl_(oneDriveUrl);
   appendRecord_(sheet, data.indexes, {
     ProjectName: plainText_(project),
-    Active: true
+    Active: true,
+    ExcelFileUrl: excelFileUrl,
+    OneDriveUrl: safeOneDriveUrl
   });
   return project;
 }
@@ -259,6 +355,17 @@ function setSupplierActive_(supplierCode, active) {
   supplier.sheet
     .getRange(supplier.row.__rowNumber, supplier.data.indexes.Active + 1)
     .setValue(active);
+}
+
+function setSupplierName_(supplierCode, value) {
+  const supplierName = String(value || "").trim();
+  if (!supplierName || supplierName.length > 120) throw new Error("Supplier name must be 1–120 characters");
+  const supplier = findSupplierRecord_(supplierCode);
+  if (!supplier) throw new Error("Supplier not found");
+  supplier.sheet
+    .getRange(supplier.row.__rowNumber, supplier.data.indexes.SupplierName + 1)
+    .setValue(plainText_(supplierName));
+  return supplierName;
 }
 
 function deleteSupplier_(supplierCode) {
