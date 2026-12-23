@@ -159,7 +159,8 @@
     #loginCard h2 { margin-top: 0; }
     #adminProjectsPage .card, #adminAccountsPage .card { margin-bottom: 20px; }
     #adminNav { background: #fff; }
-    [data-admin-page] { min-width: 170px; }
+    #supplierNav { background: #fff; }
+    [data-admin-page], [data-supplier-page] { min-width: 170px; }
     input[type="file"].project-excel-input {
       position: absolute;
       width: 1px;
@@ -185,14 +186,14 @@
       .card { padding: 17px; margin-bottom: 16px; }
       .grid-2 { grid-template-columns: 1fr; gap: 12px; }
       .user-bar { width: 100%; justify-content: space-between; }
-      [data-admin-page] { flex: 1; min-width: 140px; }
+      [data-admin-page], [data-supplier-page] { flex: 1; min-width: 140px; }
       th, td { padding: 10px; }
     }
     @media (max-width: 420px) {
       header { padding-inline: 14px; }
       .card { padding: 14px; }
       button { padding: 9px 12px; }
-      [data-admin-page] { min-width: 100%; }
+      [data-admin-page], [data-supplier-page] { min-width: 100%; }
     }
   </style>
 </head>
@@ -222,69 +223,73 @@
 
     <!-- มุมมองของ Supplier -->
     <div id="supplierPortal" class="hidden">
-      <section class="card">
-        <h2 id="formHeading" style="margin-top: 0;">ส่งใบเสนอราคาใหม่</h2>
-        <form id="quoteForm">
-          <input type="hidden" id="editingQuoteId" value="" />
-          <div class="grid-2">
-            <div>
-              <label for="projectSelect">เลือก Project</label>
-              <select id="projectSelect" required onchange="renderProjectResources()"></select>
+      <nav id="supplierNav" class="card" aria-label="เมนู Supplier" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
+        <button type="button" class="primary" data-supplier-page="quotes" aria-pressed="true">ส่งใบเสนอราคา</button>
+        <button type="button" class="secondary" data-supplier-page="password" aria-pressed="false">เปลี่ยนรหัสผ่าน</button>
+        <button type="button" class="secondary" onclick="refreshPortalData()">รีเฟรชข้อมูล</button>
+      </nav>
+      <div id="supplierQuotesPage">
+        <section class="card">
+          <h2 id="formHeading" style="margin-top: 0;">ส่งใบเสนอราคาใหม่</h2>
+          <form id="quoteForm">
+            <input type="hidden" id="editingQuoteId" value="" />
+            <div class="grid-2">
+              <div>
+                <label for="projectSelect">เลือก Project</label>
+                <select id="projectSelect" required onchange="renderProjectResources()"></select>
+              </div>
+              <div>
+                <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
+                <input type="text" id="supplierNameDisplay" readonly />
+              </div>
+              <div id="projectResources" class="note" style="grid-column: 1 / -1;"></div>
+              <div>
+                <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
+                <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
+              </div>
+              <div>
+                <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
+                <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
+              </div>
             </div>
-            <div>
-              <label for="supplierNameDisplay">ชื่อบริษัท / Supplier</label>
-              <input type="text" id="supplierNameDisplay" readonly />
+            <div style="margin-top: 14px;">
+              <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
+              <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
             </div>
-            <div id="projectResources" class="note" style="grid-column: 1 / -1;"></div>
-            <div>
-              <label for="priceInput">ราคาที่เสนอรวม (บาท)</label>
-              <input type="number" id="priceInput" min="0" step="0.01" placeholder="0.00" required />
+            <div style="margin-top: 14px;">
+              <label for="quoteFile">แนบไฟล์ใบเสนอราคา (PDF, Excel, รูปภาพ - ไม่เกิน 5 MB)</label>
+              <input type="file" id="quoteFile" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" />
+              <p id="existingFileNote" class="note" style="margin-top: 6px;"></p>
             </div>
-            <div>
-              <label for="deliveryDays">ระยะเวลาส่งมอบ / ทำงาน (วัน)</label>
-              <input type="number" id="deliveryDays" min="1" placeholder="เช่น 14" required />
+            <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="submit" id="submitQuoteBtn" class="primary">ยืนยันส่งใบเสนอราคา</button>
+              <button type="button" id="cancelEditBtn" class="secondary hidden" onclick="resetFormMode()">ยกเลิกการแก้ไข</button>
             </div>
-          </div>
-          <div style="margin-top: 14px;">
-            <label for="remarkInput">รายละเอียดเพิ่มเติม / เงื่อนไขการชำระเงิน</label>
-            <textarea id="remarkInput" rows="2" placeholder="เช่น รับประกัน 1 ปี เครดิต 30 วัน"></textarea>
-          </div>
-          <div style="margin-top: 14px;">
-            <label for="quoteFile">แนบไฟล์ใบเสนอราคา (PDF, Excel, รูปภาพ - ไม่เกิน 5 MB)</label>
-            <input type="file" id="quoteFile" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" />
-            <p id="existingFileNote" class="note" style="margin-top: 6px;"></p>
-          </div>
-          <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="submit" id="submitQuoteBtn" class="primary">ยืนยันส่งใบเสนอราคา</button>
-            <button type="button" id="cancelEditBtn" class="secondary hidden" onclick="resetFormMode()">ยกเลิกการแก้ไข</button>
-          </div>
-          <div id="submitAlert" class="alert success"></div>
-        </form>
-      </section>
+            <div id="submitAlert" class="alert success"></div>
+          </form>
+        </section>
 
-      <section class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <section class="card">
           <h2 style="margin: 0;">งานที่คุณเคยเสนอราคาแล้ว (กดแก้ไขได้ทุกงาน)</h2>
-          <button class="secondary" onclick="refreshPortalData()">รีเฟรชข้อมูล</button>
-        </div>
-        <div style="overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Project</th>
-                <th>ราคาเสนอ (บาท)</th>
-                <th>ระยะเวลา (วัน)</th>
-                <th>เงื่อนไข / หมายเหตุ</th>
-                <th>ไฟล์แนบ</th>
-                <th>อัปเดตล่าสุด</th>
-                <th>จัดการ</th>
-              </tr>
-            </thead>
-            <tbody id="myQuotesBody"></tbody>
-          </table>
-        </div>
-      </section>
-      <section class="card">
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>ราคาเสนอ (บาท)</th>
+                  <th>ระยะเวลา (วัน)</th>
+                  <th>เงื่อนไข / หมายเหตุ</th>
+                  <th>ไฟล์แนบ</th>
+                  <th>อัปเดตล่าสุด</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="myQuotesBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <section id="supplierPasswordPage" class="card hidden">
         <h2 style="margin-top: 0;">เปลี่ยนรหัส Supplier</h2>
         <p class="note">ตั้งรหัสใหม่อย่างน้อย 8 ตัวอักษร</p>
         <form id="supplierOwnPinForm" class="grid-2">
@@ -560,6 +565,7 @@
           document.getElementById("buyerPortal").classList.add("hidden");
           document.getElementById("supplierPortal").classList.remove("hidden");
           document.getElementById("supplierNameDisplay").value = session.userName;
+          showSupplierPage("quotes");
           resetFormMode(true);
           renderSupplierTable();
         }
@@ -591,6 +597,22 @@
 
     document.querySelectorAll("[data-admin-page]").forEach(button => {
       button.addEventListener("click", () => showAdminPage(button.dataset.adminPage));
+    });
+
+    function showSupplierPage(page) {
+      const showingQuotes = page === "quotes";
+      document.getElementById("supplierQuotesPage").classList.toggle("hidden", !showingQuotes);
+      document.getElementById("supplierPasswordPage").classList.toggle("hidden", showingQuotes);
+      document.querySelectorAll("[data-supplier-page]").forEach(button => {
+        const selected = button.dataset.supplierPage === page;
+        button.classList.toggle("primary", selected);
+        button.classList.toggle("secondary", !selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    document.querySelectorAll("[data-supplier-page]").forEach(button => {
+      button.addEventListener("click", () => showSupplierPage(button.dataset.supplierPage));
     });
 
     function logout() {
