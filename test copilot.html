@@ -232,6 +232,12 @@
 
     <!-- มุมมองของ Buyer / Admin -->
     <section id="buyerPortal" class="card hidden">
+      <nav class="card" aria-label="เมนู Admin" style="display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; box-shadow: none;">
+        <button type="button" class="primary" data-admin-page="projects" aria-pressed="true">Project และราคา</button>
+        <button type="button" class="secondary" data-admin-page="accounts" aria-pressed="false">ตั้งรหัสและจัดการ Supplier</button>
+      </nav>
+      <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
+      <div id="adminProjectsPage">
       <section class="card" style="margin: 0 0 20px; box-shadow: none;">
         <h2 style="margin-top: 0;">จัดการ Project</h2>
         <form id="projectForm" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
@@ -241,7 +247,6 @@
           </div>
           <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
         </form>
-        <p id="adminAlert" class="alert" role="status" aria-live="polite"></p>
         <div style="overflow-x: auto;">
           <table>
             <thead>
@@ -256,6 +261,8 @@
           </table>
         </div>
       </section>
+      </div>
+      <div id="adminAccountsPage" class="hidden">
       <section class="card">
         <h2 style="margin-top: 0;">จัดการ Supplier</h2>
         <p class="note">การปิดบัญชีจะกันไม่ให้เข้าสู่ระบบ แต่เก็บประวัติใบเสนอราคาไว้</p>
@@ -283,6 +290,7 @@
                 <th>รหัส Supplier</th>
                 <th>ชื่อบริษัท</th>
                 <th>สถานะ</th>
+                <th>ใบเสนอราคา</th>
                 <th>ตั้ง/รีเซ็ตรหัส</th>
                 <th>จัดการบัญชี</th>
               </tr>
@@ -309,6 +317,8 @@
         </form>
         <p id="adminPinAlert" class="alert" role="status" aria-live="polite"></p>
       </section>
+      </div>
+      <div id="adminPricePage">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <h2 style="margin: 0;">ตารางเปรียบเทียบราคาตาม Project (ทุก Supplier)</h2>
         <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
@@ -338,6 +348,7 @@
           </thead>
           <tbody id="buyerBody"></tbody>
         </table>
+      </div>
       </div>
     </section>
   </main>
@@ -428,6 +439,7 @@
         if (session.role === "admin") {
           document.getElementById("supplierPortal").classList.add("hidden");
           document.getElementById("buyerPortal").classList.remove("hidden");
+          showAdminPage("projects");
           renderProjectManager();
           renderSupplierManager();
           renderBuyerTable();
@@ -449,6 +461,23 @@
     document.getElementById("loginForm").addEventListener("submit", function (e) {
       e.preventDefault();
       login();
+    });
+
+    function showAdminPage(page) {
+      const showingProjects = page === "projects";
+      document.getElementById("adminProjectsPage").classList.toggle("hidden", !showingProjects);
+      document.getElementById("adminPricePage").classList.toggle("hidden", !showingProjects);
+      document.getElementById("adminAccountsPage").classList.toggle("hidden", showingProjects);
+      document.querySelectorAll("[data-admin-page]").forEach(button => {
+        const selected = button.dataset.adminPage === page;
+        button.classList.toggle("primary", selected);
+        button.classList.toggle("secondary", !selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    document.querySelectorAll("[data-admin-page]").forEach(button => {
+      button.addEventListener("click", () => showAdminPage(button.dataset.adminPage));
     });
 
     function logout() {
@@ -851,6 +880,10 @@
       const supplierCode = document.getElementById("newSupplierCode").value.trim();
       const supplierName = document.getElementById("newSupplierName").value.trim();
       const newPin = document.getElementById("newSupplierPin").value.trim();
+      if (!/^[A-Za-z0-9_-]{2,40}$/.test(supplierCode)) {
+        showAdminAlert("รหัส Supplier ต้องยาว 2–40 ตัว และใช้ได้เฉพาะตัวอักษร ตัวเลข _ หรือ -");
+        return;
+      }
       if (!isValidNewPin(newPin)) {
         showAdminAlert("PIN ต้องมี 8–64 ตัวอักษร เริ่มด้วยตัวอักษรหรือตัวเลข และใช้ได้เฉพาะตัวอักษร ตัวเลข หรือ !@#$%^&*()_.-");
         return;
@@ -955,7 +988,7 @@
       const tbody = document.getElementById("adminSuppliersBody");
       const suppliers = session.managedSuppliers || [];
       if (suppliers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="note" style="text-align:center;">ยังไม่มี Supplier</td></tr>`;
         return;
       }
 
@@ -964,6 +997,7 @@
           <td>${escapeHtml(supplier.supplierCode)}</td>
           <td>${escapeHtml(supplier.supplierName)}</td>
           <td>${supplier.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
+          <td>${Number(supplier.quoteCount) || 0}</td>
           <td>
             <input type="password" minlength="8" maxlength="64" autocomplete="new-password" data-new-supplier-pin="${escapeHtml(supplier.supplierCode)}" aria-label="รหัสใหม่ของ ${escapeHtml(supplier.supplierName)}" />
             <button type="button" class="secondary" data-supplier-action="set-pin" data-supplier-code="${escapeHtml(supplier.supplierCode)}">ตั้งรหัส</button>
@@ -971,6 +1005,9 @@
           <td>
             <button type="button" class="secondary" data-supplier-action="${supplier.active ? "deactivate" : "reactivate"}" data-supplier-code="${escapeHtml(supplier.supplierCode)}">
               ${supplier.active ? "ปิดบัญชี" : "เปิดบัญชี"}
+            </button>
+            <button type="button" class="delete-btn" data-supplier-action="delete" data-supplier-code="${escapeHtml(supplier.supplierCode)}" ${supplier.quoteCount > 0 ? "disabled title=\"มีประวัติใบเสนอราคา ลบถาวรไม่ได้\"" : ""}>
+              ลบถาวร
             </button>
           </td>
         </tr>
@@ -981,11 +1018,28 @@
           const code = button.dataset.supplierCode;
           if (button.dataset.supplierAction === "set-pin") {
             setSupplierPin(code, button);
+          } else if (button.dataset.supplierAction === "delete") {
+            deleteSupplier(code, button);
           } else {
             setSupplierActive(code, button.dataset.supplierAction === "reactivate", button);
           }
         });
       });
+    }
+
+    async function deleteSupplier(supplierCode, button) {
+      const supplier = session.managedSuppliers.find(item => item.supplierCode === supplierCode);
+      if (!supplier || supplier.quoteCount > 0) {
+        showAdminAlert("Supplier ที่มีประวัติใบเสนอราคาจะลบถาวรไม่ได้ ให้ปิดบัญชีแทน");
+        return;
+      }
+      if (!window.confirm(`ยืนยันลบ Supplier "${supplierCode}" ถาวรหรือไม่?`)) return;
+      await sendAdminAction(
+        { action: "deleteSupplier", supplierCode },
+        button,
+        `ลบ Supplier "${supplierCode}" เรียบร้อยแล้ว`,
+        () => !session.managedSuppliers.some(item => item.supplierCode === supplierCode)
+      );
     }
 
     async function setSupplierActive(supplierCode, active, button) {

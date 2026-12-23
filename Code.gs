@@ -36,7 +36,7 @@ function doGet(e) {
       projects: listProjects_(),
       quotes,
       managedProjects: user.role === "admin" ? listManagedProjects_(quotes) : [],
-      managedSuppliers: user.role === "admin" ? listManagedSuppliers_() : []
+      managedSuppliers: user.role === "admin" ? listManagedSuppliers_(quotes) : []
     });
   } catch (error) {
     console.error(error);
@@ -64,6 +64,12 @@ function doPost(e) {
       if (payload.action === "setSupplierActive") {
         requireAdmin_(user);
         setSupplierActive_(payload.supplierCode, payload.active);
+        return json_({ ok: true });
+      }
+
+      if (payload.action === "deleteSupplier") {
+        requireAdmin_(user);
+        deleteSupplier_(payload.supplierCode);
         return json_({ ok: true });
       }
 
@@ -160,16 +166,25 @@ function listManagedProjects_(quotes) {
     .filter(project => project.name);
 }
 
-function listManagedSuppliers_() {
+function listManagedSuppliers_(quotes) {
   const data = readTable_(getSheet_(SHEETS.users), USER_FIELDS);
   const updatedAtIndex = data.headers.indexOf("PinUpdatedAt");
+  const quoteCounts = Object.create(null);
+  quotes.forEach(quote => {
+    const code = String(quote.supplierCode || "").trim().toLocaleLowerCase();
+    quoteCounts[code] = (quoteCounts[code] || 0) + 1;
+  });
   return data.rows
-    .map(row => ({
-      supplierCode: String(row[data.indexes.SupplierCode] || ""),
-      supplierName: String(row[data.indexes.SupplierName] || ""),
-      active: isActive_(row[data.indexes.Active]),
-      pinUpdatedAt: updatedAtIndex < 0 ? "" : formatDate_(row[updatedAtIndex])
-    }))
+    .map(row => {
+      const supplierCode = String(row[data.indexes.SupplierCode] || "");
+      return {
+        supplierCode,
+        supplierName: String(row[data.indexes.SupplierName] || ""),
+        active: isActive_(row[data.indexes.Active]),
+        pinUpdatedAt: updatedAtIndex < 0 ? "" : formatDate_(row[updatedAtIndex]),
+        quoteCount: quoteCounts[supplierCode.trim().toLocaleLowerCase()] || 0
+      };
+    })
     .filter(supplier => supplier.supplierCode);
 }
 
@@ -244,6 +259,19 @@ function setSupplierActive_(supplierCode, active) {
   supplier.sheet
     .getRange(supplier.row.__rowNumber, supplier.data.indexes.Active + 1)
     .setValue(active);
+}
+
+function deleteSupplier_(supplierCode) {
+  const supplier = findSupplierRecord_(supplierCode);
+  if (!supplier) throw new Error("Supplier not found");
+  const code = String(supplier.row[supplier.data.indexes.SupplierCode] || "").trim().toLocaleLowerCase();
+  const quotes = readTable_(getSheet_(SHEETS.quotes), QUOTE_FIELDS);
+  if (quotes.rows.some(row =>
+    String(row[quotes.indexes.SupplierCode] || "").trim().toLocaleLowerCase() === code
+  )) {
+    throw new Error("Supplier has quote history; deactivate the account instead");
+  }
+  supplier.sheet.deleteRow(supplier.row.__rowNumber);
 }
 
 function setSupplierPin_(supplierCode, value) {
