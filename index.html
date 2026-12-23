@@ -314,6 +314,7 @@
       <div id="adminProjectsPage">
       <section class="card" style="margin: 0 0 20px; box-shadow: none;">
         <h2 style="margin-top: 0;">จัดการ Project</h2>
+        <p class="note">Project ที่มีอยู่แล้ว สามารถเลือกไฟล์ Excel หรือแก้ Link OneDrive จากแถวของ Project แล้วกด “บันทึกไฟล์/Link” ได้</p>
         <form id="projectForm" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 220px;">
             <label for="newProjectName">ชื่อ Project ใหม่</label>
@@ -951,15 +952,19 @@
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({ ...payload, pin: session.pin })
         });
-        await new Promise(resolve => setTimeout(resolve, 1200));
-        const refreshed = await refreshPortalData();
-        if (refreshed && verifyChange()) {
-          showAdminAlert(successMessage, true);
-        } else {
-          showAdminAlert("ยังยืนยันการเปลี่ยนแปลงไม่ได้ กรุณารีเฟรชข้อมูลและตรวจสอบอีกครั้ง", false);
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          const refreshed = await refreshPortalData();
+          if (refreshed && verifyChange()) {
+            showAdminAlert(successMessage, true);
+            return true;
+          }
         }
+        showAdminAlert("ยังไม่พบข้อมูลที่บันทึก กรุณาตรวจสอบข้อมูลและลองอีกครั้ง", false);
+        return false;
       } catch (err) {
         showAdminAlert("บันทึกไม่สำเร็จ กรุณาลองใหม่", false);
+        return false;
       } finally {
         button.disabled = false;
         button.textContent = originalText;
@@ -1012,7 +1017,12 @@
         { action: "addProject", project, file: filePayload, oneDriveUrl },
         button,
         `เพิ่ม Project "${project}" เรียบร้อยแล้ว`,
-        () => session.projects.includes(project)
+        () => {
+          const created = session.managedProjects.find(item => item.name === project);
+          return Boolean(created && created.active &&
+            (created.oneDriveUrl || "") === oneDriveUrl &&
+            (!filePayload || created.excelFileUrl));
+        }
       );
       if (session.projects.includes(project)) {
         input.value = "";
@@ -1086,9 +1096,11 @@
             ${renderFileLink(project.excelFileUrl)}
             <input class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" id="project-excel-${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
             <label class="file-picker-btn secondary" for="project-excel-${escapeHtml(project.name)}">เลือกไฟล์ใหม่</label>
+            <span class="note" data-project-save-status="${escapeHtml(project.name)}" style="display:block;margin-top:6px;">${project.excelFileUrl ? "มีไฟล์ Excel บันทึกไว้" : "ยังไม่มีไฟล์ Excel"}</span>
           </td>
           <td>
             <input type="url" maxlength="500" data-project-onedrive="${escapeHtml(project.name)}" value="${escapeHtml(project.oneDriveUrl || "")}" placeholder="https://onedrive.live.com/..." />
+            ${renderProjectOneDriveLink(project.oneDriveUrl)}
           </td>
           <td style="white-space: nowrap;">
             <button type="button" class="secondary" data-project-action="update-details" data-project-name="${escapeHtml(project.name)}">บันทึกไฟล์/Link</button>
@@ -1123,6 +1135,22 @@
       });
     }
 
+    function renderProjectOneDriveLink(url) {
+      const safeUrl = getSafeHttpUrl(url);
+      return safeUrl
+        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดลิงก์ OneDrive</a>`
+        : `<span class="note">ยังไม่มีลิงก์ OneDrive</span>`;
+    }
+
+    function setProjectSaveStatus(projectName, message, success) {
+      const status = document.querySelector(
+        `[data-project-save-status="${CSS.escape(projectName)}"]`
+      );
+      if (!status) return;
+      status.textContent = message;
+      status.style.color = success ? "#067647" : "#b42318";
+    }
+
     async function updateProjectDetails(projectName, button) {
       const row = button.closest("tr");
       const excelInput = row.querySelector(`[data-project-excel="${CSS.escape(projectName)}"]`);
@@ -1130,6 +1158,7 @@
       const oneDriveUrl = oneDriveInput.value.trim();
       const oldProject = session.managedProjects.find(item => item.name === projectName);
       const oldExcelUrl = oldProject ? oldProject.excelFileUrl : "";
+      const oldOneDriveUrl = oldProject ? oldProject.oneDriveUrl || "" : "";
       if (oneDriveUrl && !getSafeHttpUrl(oneDriveUrl)) {
         showAdminAlert("Link OneDrive ต้องเริ่มต้นด้วย http:// หรือ https://");
         oneDriveInput.focus();
@@ -1150,7 +1179,13 @@
         filePayload = await readFileAsBase64(file);
       }
 
-      await sendAdminAction(
+      if (!filePayload && oneDriveUrl === oldOneDriveUrl) {
+        setProjectSaveStatus(projectName, "ไม่มีข้อมูลที่เปลี่ยนแปลง", true);
+        return;
+      }
+
+      setProjectSaveStatus(projectName, "กำลังอัปโหลดและบันทึก...", true);
+      const saved = await sendAdminAction(
         { action: "updateProjectDetails", project: projectName, file: filePayload, oneDriveUrl },
         button,
         `บันทึกไฟล์และ Link ของ Project "${projectName}" เรียบร้อยแล้ว`,
@@ -1161,6 +1196,11 @@
           if (filePayload && (!updated.excelFileUrl || updated.excelFileUrl === oldExcelUrl)) return false;
           return true;
         }
+      );
+      setProjectSaveStatus(
+        projectName,
+        saved ? "บันทึกเรียบร้อยแล้ว" : "ยังยืนยันการบันทึกไม่ได้ — ตรวจสอบลิงก์/ไฟล์ก่อนลองใหม่",
+        saved
       );
     }
 
