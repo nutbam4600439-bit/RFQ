@@ -162,23 +162,6 @@
     [data-admin-page] { min-width: 170px; }
     #supplierNav { background: #fff; }
     [data-supplier-page] { min-width: 160px; }
-    input[type="file"].project-excel-input {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    .file-picker-btn {
-      display: inline-block;
-      margin-top: 6px;
-      cursor: pointer;
-      text-align: center;
-    }
     .hidden { display: none !important; }
     @media (max-width: 720px) {
       header { padding: 14px 18px; }
@@ -338,8 +321,7 @@
           </div>
           <div style="flex: 1; min-width: 220px;">
             <label for="newProjectExcel">ไฟล์ Excel ของ Project</label>
-            <input id="newProjectExcel" class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" />
-            <label class="file-picker-btn primary" for="newProjectExcel">เลือกรูปไฟล์ Excel</label>
+            <input id="newProjectExcel" type="file" accept=".xlsx,.xls,.csv" />
             <span id="newProjectExcelName" class="note" style="display: block; margin-top: 6px;">ยังไม่ได้เลือกไฟล์</span>
           </div>
           <button id="addProjectBtn" type="submit" class="primary">เพิ่ม Project</button>
@@ -1174,8 +1156,7 @@
           <td>${Number(project.quoteCount) || 0}</td>
           <td>
             ${renderProjectExcelLink(project.excelFileUrl)}
-            <input class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" id="project-excel-${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
-            <label class="file-picker-btn secondary" for="project-excel-${escapeHtml(project.name)}">เลือกไฟล์ใหม่</label>
+            <input type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" id="project-excel-${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
             <span class="note" data-project-save-status="${escapeHtml(project.name)}" style="display:block;margin-top:6px;">${project.excelFileUrl ? "มีไฟล์ Excel บันทึกไว้" : "ยังไม่มีไฟล์ Excel"}</span>
           </td>
           <td>
@@ -1196,8 +1177,8 @@
 
       tbody.querySelectorAll("[data-project-excel]").forEach(input => {
         input.addEventListener("change", function () {
-          const label = input.closest("td").querySelector("label.file-picker-btn");
-          if (label) label.textContent = this.files[0] ? this.files[0].name : "เลือกไฟล์ใหม่";
+          const status = input.closest("td").querySelector("[data-project-save-status]");
+          if (status) status.textContent = this.files[0] ? `เลือกไฟล์: ${this.files[0].name}` : "ยังไม่ได้เลือกไฟล์";
         });
       });
 
