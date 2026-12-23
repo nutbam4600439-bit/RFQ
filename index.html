@@ -314,7 +314,7 @@
       <div id="adminProjectsPage">
       <section class="card" style="margin: 0 0 20px; box-shadow: none;">
         <h2 style="margin-top: 0;">จัดการ Project</h2>
-        <p class="note">Project ที่มีอยู่แล้ว สามารถเลือกไฟล์ Excel หรือแก้ Link OneDrive จากแถวของ Project แล้วกด “บันทึกไฟล์/Link” ได้</p>
+        <p class="note">อัปโหลดไฟล์ Excel แล้ว URL Google Drive จะบันทึกลงคอลัมน์ ExcelFileUrl อัตโนมัติ ส่วน OneDriveUrl ให้วางลิงก์เอง จากนั้นกด “บันทึกไฟล์/Link” ข้อมูลของ Project เดิมจะยังว่างจนกว่าจะบันทึก</p>
         <form id="projectForm" style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 220px;">
             <label for="newProjectName">ชื่อ Project ใหม่</label>
@@ -339,8 +339,8 @@
                 <th>Project</th>
                 <th>สถานะ</th>
                 <th>ใบเสนอราคา</th>
-                <th>ไฟล์ Excel</th>
-                <th>Link OneDrive</th>
+                <th>Google Drive URL (ExcelFileUrl)</th>
+                <th>OneDrive URL (OneDriveUrl)</th>
                 <th>จัดการ</th>
               </tr>
             </thead>
@@ -1093,7 +1093,7 @@
           <td>${project.active ? "เปิดใช้งาน" : "ปิดแล้ว"}</td>
           <td>${Number(project.quoteCount) || 0}</td>
           <td>
-            ${renderFileLink(project.excelFileUrl)}
+            ${renderProjectExcelLink(project.excelFileUrl)}
             <input class="project-excel-input" type="file" accept=".xlsx,.xls,.csv" data-project-excel="${escapeHtml(project.name)}" id="project-excel-${escapeHtml(project.name)}" aria-label="ไฟล์ Excel ของ ${escapeHtml(project.name)}" />
             <label class="file-picker-btn secondary" for="project-excel-${escapeHtml(project.name)}">เลือกไฟล์ใหม่</label>
             <span class="note" data-project-save-status="${escapeHtml(project.name)}" style="display:block;margin-top:6px;">${project.excelFileUrl ? "มีไฟล์ Excel บันทึกไว้" : "ยังไม่มีไฟล์ Excel"}</span>
@@ -1140,6 +1140,13 @@
       return safeUrl
         ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดลิงก์ OneDrive</a>`
         : `<span class="note">ยังไม่มีลิงก์ OneDrive</span>`;
+    }
+
+    function renderProjectExcelLink(url) {
+      const safeUrl = getSafeHttpUrl(url);
+      return safeUrl
+        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">เปิดไฟล์ Excel</a><small style="display:block;max-width:260px;overflow-wrap:anywhere;">${escapeHtml(safeUrl)}</small>`
+        : `<span class="note">ยังไม่มีไฟล์ Excel</span>`;
     }
 
     function setProjectSaveStatus(projectName, message, success) {
